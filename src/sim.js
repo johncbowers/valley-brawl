@@ -1,5 +1,5 @@
 // The fight itself: one deterministic step per 60th of a second, no graphics.
-import { FIGHTERS } from './fighters.js';
+import { FIGHTERS, contactBoxes } from './fighters.js';
 
 export const DT = 1 / 60;
 import { STAGE, platformsAt, riverAt, FLOOD } from './arenas.js';
@@ -99,6 +99,10 @@ function runMove(m, f, inp) {
 
 function shoot(m, f, type) {
   const base = { owner: f.slot, type, x: f.x + f.face * 0.7, y: f.y + 1.35, t: 0, dir: f.face, struck: new Map() };
+  if (type === 'cardinal') m.shots.push({
+    ...base, y: f.y + 2.15, vx: f.face * 8.4, vy: -5.85, life: 64,
+    r: 0.26, dmg: 7, angle: 61, base: 5.1, growth: 5,
+  });
   // Phil's short pour falls past a low guard. The larger diagram travels
   // at eye level so a crouching opponent can let it pass overhead.
   if (type === 'espresso') m.shots.push({ ...base, x: f.x+f.face*1.04, y:f.y+1.65, vx: f.face*9.8, vy: 0.45, life: 23, r: 0.25, dmg: 8, angle: 65, base: 5.7, growth: 5.1 });
@@ -129,6 +133,7 @@ function stepShots(m) {
       s.vx = s.dir * (1 - 2 * u) * 24;
     }
     if (s.type === 'smoke') s.r = 0.23 + 0.29 * s.t / s.life;
+    if (s.type === 'cardinal') s.vy += 11.2 * DT;
     if (s.type === 'espresso') s.vy -= 24 * DT;
     if (s.type === 'eraser') s.vy -= 13 * DT;
     if (s.type === 'chord') { s.r = Math.min(0.85, s.r + 0.02); s.dmg = 7 - s.t * 0.1; }
@@ -152,6 +157,7 @@ function stepShots(m) {
       if (f.slot === s.owner || s.struck.has(f.slot) || !touches(f, s.x, s.y, s.r || 0.25)) continue;
       s.struck.set(f.slot, s.t);
       strike(m, o, f, s, Math.sign(s.vx) || s.dir, 1, s);
+      if (s.type === 'cardinal') { s.life = 0; break; }
       if (s.type === 'espresso' || s.type === 'packing') {
         m.events.push({ type:'burst', slot:s.owner, x:s.x, y:s.y, coffee:s.type==='espresso' });
         s.life=0; break;
@@ -217,12 +223,13 @@ function resolveHits(m) {
   for (const f of m.fighters) {
     const v = f.move;
     if (f.state !== 'attack' || f.hitstop || !v.boxes.length || f.t <= v.startup || f.t > v.startup + v.active) continue;
+    const boxes = contactBoxes(v, f.t);
     const finishing = v.finish && f.t > v.startup + v.active - 3;
     for (const o of m.fighters) {
       if (o === f) continue;
       const last = f.struck.get(o.slot);
       if (last !== undefined && !(v.multi && f.t - last >= v.multi) && !(finishing && last <= v.startup + v.active - 3)) continue;
-      if (!v.boxes.some(([bx, by, r]) => touches(o, f.x + bx * f.face, f.y + by, r))) continue;
+      if (!boxes.some(([bx, by, r]) => touches(o, f.x + bx * f.face, f.y + by, r))) continue;
       f.struck.set(o.slot, f.t);
       let h = finishing ? v.finish : v;
       if (f.moveId === 'riposte') h = { ...v, dmg: f.reply || v.dmg };

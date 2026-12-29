@@ -79,6 +79,7 @@ export function poseFor(f, time) {
   if (f.state === 'attack') {
     const v = f.move, a = MOVES[f.kind][f.moveId], pick = (list, k) => list[Math.max(0, Math.min(list.length - 1, Math.floor(k * list.length)))], t = f.t - v.startup;
     if (t <= 0) return pick(a.w, f.t / v.startup);
+    if (f.kind === 'kris' && v.dash && t > 3 && t <= v.active) return loop('run', (t - 1) * 5 / 3);
     if (v.shoot === 'sloth' && t > v.active) return a.r[0];
     if (t <= v.active) return a.loop ? a.h[Math.floor(t / a.loop) % a.h.length] : pick(a.h, (t - 1) / v.active);
     return t - v.active < v.recovery * 0.35 ? a.h.at(-1) : pick(a.r, 0);
@@ -115,6 +116,13 @@ export function drawFrame(kind, pose, look = 0, dir = 1) {
 // The HUD and off-screen markers use the actual guard's face.
 export function drawPortrait(kind, look, size = 48, zoom = 1.4) {
   const face = new Sheet(size, size);
+  // The same group portrait identifies all three teammates on the HUD.
+  if (kind === 'kris') {
+    const trio = selectArt(kind, look);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++)
+      face.set(x, y, trio.get(Math.floor((x + 0.5) * trio.w / size), Math.floor((y + 0.5) * trio.h / size)));
+    return face;
+  }
   const guard = sheets.get(guardKey(kind, 1)), k = EXTRA[kind][look].dye;
   const scale = zoom * (kind === 'john' ? 0.92 : 0.86);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {

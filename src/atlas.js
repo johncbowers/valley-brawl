@@ -34,5 +34,5 @@ for (const dir of [-1, 1]) {
   for (const kind of Object.keys(guards)) files.push(actionKey(kind, dir));
   files.push(actionKey('thomas', dir, true));
 }
-files.push('actions/caps', 'actions/sloth', 'actions/espresso');
+files.push('actions/caps', 'actions/sloth', 'actions/espresso', 'actions/basenjis', 'actions/cardinal');
 for (const kind of KINDS) if (!FIGHTERS[kind].builtInPortrait) files.push('select/' + kind);

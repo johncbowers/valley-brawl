@@ -1,5 +1,5 @@
 // Grow the actual lobby in an isolated in-memory build. Reuse Phil's
-// art for stand-ins. The six-person game file on disk is never changed.
+// art for stand-ins. The game file on disk is never changed.
 import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync} from 'node:fs';
 import {build} from 'esbuild';

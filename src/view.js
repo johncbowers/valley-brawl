@@ -5,6 +5,7 @@ import { Sheet, hex } from './pixels.js';
 import { STAGE, platformsAt, riverAt } from './arenas.js';
 import { tagColor } from './seats.js';
 import { sheets } from './atlas.js';
+import { companions } from './pack.js';
 import { mathEffects } from './geometry.js';
 import { landscape } from './landscape.js';
 
@@ -41,6 +42,18 @@ export function createView(canvas) {
   const disc = (x, y, r, c, hole = 0) => { g.fillStyle = c; x = Math.round(x); y = Math.round(y); for (let j = -Math.ceil(r); j <= r; j++) { const w = Math.floor(Math.sqrt(Math.max(0, r * r - j * j))); if (Math.abs(j) > r) continue; const i = hole > Math.abs(j) ? Math.floor(Math.sqrt(hole * hole - j * j)) : -1; if (i < 0) g.fillRect(x - w, y + j, w * 2 + 1, 1); else { g.fillRect(x - w, y + j, w - i, 1); g.fillRect(x + i + 1, y + j, w - i, 1); } } };
   const put = (img, x, y, flip = false) => { x = Math.round(x); y = Math.round(y); if (flip) { g.save(); g.translate(x + img.width, y); g.scale(-1, 1); g.drawImage(img, 0, 0); g.restore(); } else g.drawImage(img, x, y); };
   const body = (img, sx, sy) => put(img, sx - FRAME.x, sy - FRAME.y);
+
+  const dogs = picture(sheets.get('actions/basenjis'));
+  const cardinal = picture(sheets.get('actions/cardinal'));
+  function pack(g, f, x, y) {
+    companions(f, time, PX).forEach(({ pose, x:dx, y:dy, dir }, i) => {
+      g.save();
+      g.translate(Math.round(x + dx), Math.round(y + dy));
+      g.scale(dir, 1);
+      g.drawImage(dogs, pose % 4 * 80, (i * 4 + (pose >> 2)) * 80, 80, 80, -40, -76, 80, 80);
+      g.restore();
+    });
+  }
 
   const math = mathEffects({disc,rect});
   const coffee = picture(sheets.get('actions/espresso'));
@@ -130,7 +143,8 @@ export function createView(canvas) {
     const under = f.ground ? f.y : Math.abs(f.x) < STAGE.half ? Math.max(0, ...m.platforms.filter(p => Math.abs(f.x - p.x) < p.half && p.y <= f.y + 0.05).map(p => p.y)) : null;
     if (under !== null) { const w = Math.round(28 - Math.min(16, (f.y - under) * 6)), sy = Y(under); g.fillStyle = '#403850'; for (let j = -2; j <= 2; j++) for (let i = -w; i <= w; i++) if ((i / w) ** 2 + (j / 2.5) ** 2 < 1 && (i + j & 1) === 0) g.fillRect(x + i, sy + j, 1, 1); }
     if (f.state === 'respawn') { rect(x - 30, y, 60, 7, '#101018'); rect(x - 29, y + 1, 58, 3, '#f8f8f8'); rect(x - 29, y + 4, 58, 2, tag); }
-    if (f.invuln > 0 && f.state !== 'ledge' && f.state !== 'attack' && Math.floor(time / 3) % 2) return;
+    const blink = f.invuln > 0 && f.state !== 'ledge' && f.state !== 'attack' && Math.floor(time / 3) % 2;
+    if (blink && a.kind !== 'kris') return;
     let pose = poseFor(f, time); const jolt = f.hitstop && f.state === 'stun' ? (f.hitstop & 1 ? 2 : -2) : v && f.charge && f.t < v.startup ? Math.floor(time) & 1 : 0;
     const on = v && v.prop && f.t > v.startup - 3 && f.t < v.startup + v.active + 6;
     if (on && v.prop === 'wheel') put(wheels[Math.floor(time / 2) % 4], x - 30, y - 34, f.face > 0);
@@ -148,7 +162,10 @@ export function createView(canvas) {
       pose = capless.get(pose);
     }
     // On the ledge, hang by the hands rather than standing at the feet.
+    if (blink) g.globalAlpha = 0.58;
     body(sprite(a.kind, a.look, pose, f.face), x + jolt, y + (f.state === 'ledge' ? 32 : 0));
+    if (a.kind === 'kris') pack(g, f, x + jolt, y);
+    if (blink) g.globalAlpha = 1;
     if (v?.shoot==='packing' && f.t<=v.startup) {
       const t=f.t/v.startup;
       if (t>0.35) math.diagram(x+f.face*(18+12*t),y-97,f.t,Math.round(2+7*t));
@@ -177,6 +194,13 @@ export function createView(canvas) {
     for (const s of m.shots) {
       const x = X(s.x), y = Y(s.y);
       if (s.type === 'packing') math.flight(x,y,s);
+      else if (s.type === 'cardinal') {
+        g.save();
+        g.translate(x, y);
+        g.scale(s.dir, 1);
+        g.drawImage(cardinal, Math.floor(s.t / 2) % 6 * 48, 0, 48, 64, -31, -32, 48, 64);
+        g.restore();
+      }
       else if(s.type === 'espresso') {
         g.save(); g.translate(x,y); g.scale(s.dir,1);
         g.drawImage(coffee,64*(Math.floor(s.t/3)%3),0,64,64,-46,-32,64,64); g.restore();
@@ -221,6 +245,14 @@ export function createView(canvas) {
   const still = () => { cam = { x: 0, y: 0 }; ox = oy = 0; };
   return {
     setFighters, handle, W, H, warm, preview,
+    stance(kind, look) {
+      const c = document.createElement('canvas');
+      c.width = 142; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(sprite(kind, look, loopPose(kind, 'idle', 0)), 71 - FRAME.x, 125 - FRAME.y);
+      if (kind === 'kris') pack(ctx, { state:'free', ground:true, face:1 }, 71, 125);
+      return c.toDataURL();
+    },
     artwork: (kind,look) => art(kind,look).toDataURL(),
     portrait: (kind, look) => face(kind, look).toDataURL(),
     // Screen position in canvas pixels, for name tags.

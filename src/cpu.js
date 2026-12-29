@@ -34,6 +34,11 @@ function signature(me, foe, dir, dist, dy, shots, r) {
       if (dist > 2.05 && dist < 4.55 && r < 0.43 && !active('sloth')) return { x: dir };
       if (dist > 0.8 && dist <= 2.05 && facing && r < 0.3) return {};
       break;
+    case 'kris':
+      if (dist > 0.95 && dist < 2 && me.ground && r < 0.17) return { y: -1 };
+      if (dist > 1.8 && dist < 3.85 && dash && (r < 0.37 || active('cardinal'))) return { x: dir };
+      if (dist > 3.6 && dist < 8 && facing && r < 0.48 && !active('cardinal')) return {};
+      break;
     case 'phil':
       if (dist < 1.3 && me.ground && foe.ground && r < 0.21) return { y: -1 };
       if (dist < 3.9 && dist > 1 && facing && r < 0.47 && !active('espresso')) return {};
@@ -101,6 +106,12 @@ export function createCpu(level = 'Easy', random = Math.random) {
         ready = m.frame + (me.kind === 'chris' && !move.x ? 40 : 68);
         return tap({ ...move, special: true });
       }
+    }
+    // Kris can commit earlier at the edge of a pounce. Catch roll-throughs
+    // with her two-sided low attack instead of pointing the wrong way.
+    if (sure && me.kind === 'kris' && me.ground && Math.abs(dy) < 0.85) {
+      if (dist < 0.78 && (me.face !== dir || random() < 0.45)) return tap({ y: -1, attack: true });
+      if (dist >= 1.2 && dist < 1.95) return tap({ x: dir, attack: true });
     }
     if (sure && dist < 1.5 && Math.abs(dy) < 1.1) {
       const r = random();

@@ -1,7 +1,7 @@
 import { ARENAS } from './arenas.js';
 import { FIGHTERS, KINDS as kinds } from './fighters.js';
 import { LEVELS } from './cpu.js';
-import { stepFace, stepPage, pageOf, pages } from './roster.js';
+import { PAGE, stepFace, stepPage, pageOf, pages } from './roster.js';
 import { pads, read } from './input.js';
 import { play, wake } from './sound.js';
 
@@ -42,6 +42,18 @@ export function createLobby(view, face, start) {
     tile.id=k;
     tile.style.setProperty('--accent',FIGHTERS[k].accent || '#5771bc');
     tile.innerHTML='<img alt="">'; tile.firstChild.src=face({kind:k,look:0});
+    // A lone fighter on the last page has room for the in-game stance and moves.
+    if (i === kinds.length - 1 && i % PAGE === 0) {
+      tile.classList.add('showcase');
+      const guide = document.createElement('span');
+      guide.className = 'guide';
+      FIGHTERS[k].specials.forEach((name,j)=>{
+        const label = document.createElement('small');
+        label.textContent = ['Special','Side','Up','Down'][j];
+        guide.append(label, document.createTextNode(name));
+      });
+      tile.append(guide);
+    }
     const caption=document.createElement('b'); caption.textContent=FIGHTERS[k].name;
     const flags=document.createElement('span'); flags.className='flags'; flags.setAttribute('aria-hidden','true');
     tile.append(caption,flags); tile.onclick=()=>choose(active,i);
@@ -83,10 +95,16 @@ export function createLobby(view, face, start) {
     const page=pageOf(slot.cursor);
     $('pageNav').hidden=pages(kinds.length)===1;
     $('pageNo').textContent=(page+1)+'/'+pages(kinds.length);
+    const nextIndex = (page + 1) * PAGE;
+    $('nextFaces').textContent = nextIndex === kinds.length - 1 ? FIGHTERS[kinds[nextIndex]].name + ' >' : '>';
     if(key!==lastProfile) {
+      const tile = tiles[slot.cursor].tile;
+      if (tile.classList.contains('showcase'))
+        tile.firstChild.src=pictures['stance-'+key] ||= view.stance(focus.kind, focus.look);
       const art=$('portrait'); art.classList.remove('enter');
       art.src=pictures[key] ||= view.artwork(focus.kind,focus.look);
-      art.alt=info.name; void art.offsetWidth; art.classList.add('enter'); lastProfile=key;
+      art.classList.toggle('group',focus.kind==='kris');
+      art.alt=focus.kind==='kris'?'Kris and her two Basenjis':info.name; void art.offsetWidth; art.classList.add('enter'); lastProfile=key;
     }
     tiles.forEach(({tile,flags},i)=>{
       tile.hidden=pageOf(i)!==page;

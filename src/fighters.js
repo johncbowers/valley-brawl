@@ -107,6 +107,38 @@ Object.assign(FIGHTERS, {
       dspecial: hit(14, 7, 24, 12, 72, 6.7, 7.8, [[0, 0.32, 0.51], [-1, 0.24, 0.5], [1, 0.24, 0.5]], { spread: true, prop: 'tiles' }),
     },
   },
+  kris: {
+    name: 'Kris', title: 'The Birdwatcher', accent: '#f481ae', style: 'power',
+    tip: 'Call a cardinal, then rush in. Roundup guards both sides.',
+    weight: 96, run: 6.2, air: 5.5, jump: 11.5, gravity: 28, fall: 13.5,
+    specials: ['Cardinal Call', 'Pack Rush', 'Double Bound', 'Roundup'],
+    moves: {
+      jab:  hit(4, 4, 9, 4, 65, 4.3, 2.6, [[0.73, 0.61, 0.4]]),
+      side: hit(12, 6, 20, 13, 37, 7, 9, [[1.34, 0.84, 0.51]], { charge: true, pounce: true }),
+      up:   hit(10, 6, 19, 11, 86, 7, 9, [[0.54, 1.92, 0.54]], { charge: true }),
+      down: hit(8, 5, 16, 10, 26, 6.1, 7.4, [[0.79, 0.29, 0.44], [-0.79, 0.29, 0.44]], { charge: true, spread: true }),
+      nair: hit(7, 8, 12, 7, 53, 4.9, 5.6, [[0.79, 0.84, 0.44], [-0.79, 0.84, 0.44]], { spread: true }),
+      fair: hit(9, 6, 14, 11, 39, 6, 7.9, [[1.21, 0.96, 0.47]], { pounce: true }),
+      uair: hit(7, 5, 15, 8, 83, 5.9, 7.5, [[0.44, 2.07, 0.52]]),
+      dair: hit(12, 6, 17, 11, -73, 6, 6.6, [[0.32, -0.15, 0.44]]),
+      nspecial: hit(16, 4, 21, 0, 0, 0, 0, [], { shoot: 'cardinal', limit: 1 }),
+      sspecial: hit(12, 19, 23, 10, 47, 6, 6.9, [[0.96, 0.59, 0.51]], { dash: 9.8, once: true }),
+      uspecial: hit(7, 16, 8, 7, 81, 5, 6, [[0.6, 1.55, 0.47], [-0.6, 1.55, 0.47]], { rise: 15.2, spread: true, helpless: true }),
+      dspecial: hit(16, 13, 21, 9, 79, 6, 6.7, [[1.47, 0.55, 0.4], [-1.47, 0.55, 0.4]], { spread: true, converge: true }),
+    },
+  },
 });
 
 export const KINDS = Object.keys(FIGHTERS);
+
+// Follow the outgoing pounce and Roundup's return through the hit window.
+// Animation and collision sample this same path, even during hitstop.
+export function contactBoxes(move, tick) {
+  if (!move.converge && !move.pounce) return move.boxes;
+  const progress = Math.max(0, Math.min(1, (tick - move.startup - 1) / (move.active - 1)));
+  if (move.pounce) {
+    const [[x, y, r]] = move.boxes;
+    return [[0.8 + (x - 0.8) * progress, y + 0.1 * Math.sin(Math.PI * progress), r]];
+  }
+  return move.boxes.map(([x, y, r]) => [x * (1 - 0.84 * progress), y + 0.26 * Math.sin(Math.PI * progress), r]);
+}

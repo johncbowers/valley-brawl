@@ -21,6 +21,19 @@ From John, press S and then A to select Phil. His dark red FSU cap and orange-la
 | W + G | Steam Lift | Jump back from offstage in a column of steam. |
 | S + G | Tile Press | Slam a row of tiles to hit opponents on either side. |
 
+### Kris, The Birdwatcher
+
+From John, tap W to wrap upward to Kris, or click **Kris >** above the grid. Press Enter to fight. The Basenjis share her shield, damage and lives. The tricolor takes the lead when she faces left and the red dog when she faces right. Both wait on the platform when she grabs a ledge.
+
+Use F on the left keyboard to direct the dogs. Hold a direction and F on the ground to charge a pounce. Try Up to catch a jumper or Down to sweep both sides. In the air, Down sends a dog diving.
+
+| Left keyboard | Move | Use |
+|---|---|---|
+| G | Cardinal Call | Kris raises her binoculars. A cardinal swoops low, then climbs. Only one can fly at a time. |
+| A or D + G | Pack Rush | Run in behind the bird with a bounding dog out front. |
+| W + G | Double Bound | Leap between the two dogs to recover. |
+| S + G | Roundup | The dogs run apart, turn and spring inward. Each rival can be hit once. |
+
 ## Adding fighters
 
 1. Register a lowercase ID and move data in `src/fighters.js`. Phil shows the power animation profile. Use the default profile for the quicker set. Define a name, title, short tip, color, stats, four specials, normals and any counter response. The roster order comes from this registry. Define unique effects and CPU tactics in `src/view.js`, `src/sim.js` and `src/cpu.js` as needed.
@@ -29,6 +42,7 @@ From John, press S and then A to select Phil. His dark red FSU cap and orange-la
 
 ## Build and review
 
+- `node tests/kris.mjs` checks her roster card, portrait, movements, ledge, all 12 attacks facing both ways, and results in Chrome.
 - `node tests/phil.mjs` captures the four specials from both sides in Chrome. `node tests/growth.mjs` tests a larger in-memory roster, including an incomplete final page. No test fighters go into the game.
 - Run `node tests/arenas.mjs` for keyboard, camera, level, stage and simulated gamepad tests in Chrome. `node tests/tour.mjs` runs a seeded CPU tournament and compares opening pressure. Neither test measures human enjoyment.
 - Run `npm ci` and `npm run build` to rebuild the single HTML file.
@@ -40,7 +54,7 @@ From John, press S and then A to select Phil. His dark red FSU cap and orange-la
 
 - `src/sim.js` runs at 60 ticks per second. `src/fighters.js` defines move data. Drawing positions and cell dimensions have no effect on the hitboxes.
 - `art/guard` holds separate 128 × 128 directional stances. `art/actions` holds frame-by-frame PNGs for each fighter and direction, with extra capless sheets for Thomas. Each grid is eight columns of 176 × 168 cells with foot origin (88, 144). Read across, then down, in `allPoses(kind)` order from `src/sprites.js`. The first four slots correspond to idle. Capped idles use the separate guard assets directly.
-- `art/select` contains Chris, Will, Maddy and Phil. John and Thomas keep the original portraits in `src/art.js`. The original WebP files and their extractor remain in `art/`. The [art notes](art/prompts.md) describe the sources and prompts.
+- `art/select` contains Chris, Will, Maddy, Phil and Kris. John and Thomas keep the original portraits in `src/art.js`. The original WebP files and their extractor remain in `art/`. The [art notes](art/prompts.md) describe the sources and prompts.
 - `src/atlas.js` lists the PNGs embedded by `build.mjs`. The game decodes them before selection. The stage, camera and menus live in `src/quad2d.js`, `src/view.js` and `src/main.js`.
 - [Arena art notes and prompts](art/arenas/prompts.md) cover the five new backgrounds. Layouts and collision paths live in `src/arenas.js`, foreground art in `src/landscape.js`, and the selection screen in `src/lobby.js`.
 - Press Start 2P uses the SIL Open Font License 1.1. The license is included in the game file.
