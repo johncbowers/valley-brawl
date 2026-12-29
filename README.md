@@ -51,12 +51,18 @@ From John, press E then D to select Kellie. Press Enter to fight. Use F for a qu
 2. Add `art/guard/Name-Left.png`, `art/guard/Name-Right.png` (128 × 128 with foot origin at 64,125), `art/select/id.png`, and the two `art/actions/id-Left.png` and `art/actions/id-Right.png` sheets described below. The optional guard field overrides the name used in guard filenames. `src/atlas.js` automatically discovers the five files from the fighter entry. Register any extra props separately.
 3. Run the build and tests below. The keyboard, gamepads, Random, full portraits, alternate palettes, move list, CPU tournament and sprite checks all read the roster. Simultaneous seats stay at four. Use short display names and special names that fit the pixel UI.
 
+## GitHub Pages
+
+Use **Deploy from a branch** in the repository’s [Pages settings](https://github.com/johncbowers/valley-brawl/settings/pages). Select **main** and **/(root)**, then save. The game runs at the project URL once deployment completes.
+
+The build produces two identical files. Use `index.html` for the website and `Valley Brawlers.html` for offline play. Rebuild and commit both files with gameplay or art changes.
+
 ## Build and review
 
 - `node tests/kris.mjs` and `node tests/kellie.mjs` check selection, controls, movements, ledges, all 12 attacks facing both ways and results in Chrome. The Kris run also captures the dogs roaming and attacking on a turn and at the edges.
 - `node tests/phil.mjs` captures the four specials from both sides in Chrome. `node tests/growth.mjs` tests a larger in-memory roster, including an incomplete final page. No test fighters go into the game.
 - Run `node tests/arenas.mjs` for keyboard, camera, level, stage and simulated gamepad tests in Chrome. `node tests/tour.mjs` runs a seeded CPU tournament and compares opening pressure. Neither test measures human enjoyment.
-- Run `npm ci` and `npm run build` to rebuild the single HTML file.
+- Run `npm ci` and `npm run build` to rebuild the website and offline game.
 - `npm test` runs combat and computer match tests. `npm run smoke` exercises a match in Chrome.
 - `node tests/roster.mjs` runs repeatable keyboard sequences in Chrome. Set `CAPTURE=1` to save every second tick of the cap, jumps and sloth sequences.
 - `node tests/sprites.mjs` requires ImageMagick 7. It checks the guards against the source, checks every cell for missing or clipped art and saves both facings plus enlarged detail sheets under `artifacts/`.
