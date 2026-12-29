@@ -5,6 +5,8 @@ const hit = (startup, active, recovery, dmg, angle, base, growth, boxes, extra =
 
 export const FIGHTERS = {
   john: {
+    guard: 'Bowers', builtInPortrait: true, accent: '#f0a030', style: 'power',
+    tip: 'Block their landing with an eraser. Roll in behind it.',
     name: 'John', title: 'The Professor', weight: 104, run: 6.4, air: 5.6, jump: 11.6, gravity: 29, fall: 14,
     specials: ['Eraser Toss', 'Rolling Lectern', 'Paper Updraft', 'Elbow Patch Drop'],
     moves: {
@@ -23,6 +25,8 @@ export const FIGHTERS = {
     },
   },
   thomas: {
+    guard: 'Brooklyn', builtInPortrait: true, accent: '#6888f0',
+    tip: 'Toss the cap, then move to steer its return through a rival.',
     name: 'Thomas', title: 'All Black Everything', weight: 100, run: 7.5, air: 6.4, jump: 12.2, gravity: 31, fall: 15,
     specials: ['Power Chord', 'Flung Cap', 'Hill Climb', 'Over the Wayfarers'],
     moves: {
@@ -50,6 +54,8 @@ const normals = kind => Object.fromEntries(
 );
 Object.assign(FIGHTERS, {
   chris: {
+    accent: '#f07450', style: 'power',
+    tip: 'Follow a smoke ring with Coney Rush. Drop on rivals from above.',
     name: 'Chris', title: 'Motor City', weight: 112, run: 6, air: 5.2, jump: 11.4, gravity: 30, fall: 14,
     specials: ['Cigar Break', 'Coney Rush', 'Roof Access', 'Vent Drop'],
     moves: {
@@ -61,6 +67,8 @@ Object.assign(FIGHTERS, {
     },
   },
   will: {
+    accent: '#38c6b8',
+    tip: 'Toss Sloth Baby at range. Use the camera flash up close.',
     name: 'Will', title: 'Globetrotter', weight: 98, run: 6.9, air: 6.3, jump: 11.9, gravity: 28, fall: 13,
     specials: ['Photo Finish', 'Sloth Express', 'Spoon Launch', 'Bear Hug'],
     moves: {
@@ -73,6 +81,8 @@ Object.assign(FIGHTERS, {
     },
   },
   maddy: {
+    accent: '#b898ff',
+    tip: 'Tag them with the beam, then close the gap with Cone Zone.',
     name: 'Maddy', title: 'On Patrol', weight: 102, run: 7.2, air: 6.1, jump: 12, gravity: 30, fall: 14,
     specials: ['Flashlight', 'Cone Zone', 'High Alert', 'Call Backup'],
     moves: {
@@ -84,4 +94,19 @@ Object.assign(FIGHTERS, {
       riposte: hit(3, 5, 17, 9, 42, 7, 7.6, [[0.9, 1.15, 0.61]]),
     },
   },
+  phil: {
+    name: 'Phil', title: 'The Geometer', accent: '#ce3d53', style: 'power',
+    tip: 'Flick espresso up close. Send a circle packing across the stage.',
+    weight: 101, run: 6.6, air: 5.85, jump: 11.7, gravity: 29.5, fall: 14,
+    specials: ['Espresso Shot', 'Pure Math', 'Steam Lift', 'Tile Press'],
+    moves: {
+      ...normals('john'),
+      nspecial: hit(9, 3, 16, 0, 0, 0, 0, [], { shoot: 'espresso', limit: 1 }),
+      sspecial: hit(17, 7, 20, 0, 0, 0, 0, [], { shoot: 'packing', limit: 1 }),
+      uspecial: hit(6, 19, 7, 8, 82, 6, 7, [[0.25, 1.85, 0.6]], { rise: 15.3, prop: 'steam', helpless: true }),
+      dspecial: hit(14, 7, 24, 12, 72, 6.7, 7.8, [[0, 0.32, 0.51], [-1, 0.24, 0.5], [1, 0.24, 0.5]], { spread: true, prop: 'tiles' }),
+    },
+  },
 });
+
+export const KINDS = Object.keys(FIGHTERS);

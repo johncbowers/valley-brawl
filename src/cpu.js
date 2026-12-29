@@ -34,6 +34,11 @@ function signature(me, foe, dir, dist, dy, shots, r) {
       if (dist > 2.05 && dist < 4.55 && r < 0.43 && !active('sloth')) return { x: dir };
       if (dist > 0.8 && dist <= 2.05 && facing && r < 0.3) return {};
       break;
+    case 'phil':
+      if (dist < 1.3 && me.ground && foe.ground && r < 0.21) return { y: -1 };
+      if (dist < 3.9 && dist > 1 && facing && r < 0.47 && !active('espresso')) return {};
+      if (dist > 3.8 && dist < 8.5 && !foe.crouch && r < 0.44 && !active('packing')) return { x: dir };
+      break;
     case 'maddy':
       if (dist > 1.3 && dist < 2.55 && facing && r < 0.45) return {};
       if (dist > 2.25 && dist < 3.9 && dash && (r < 0.35 || foe.state === 'stun')) return { x: dir };

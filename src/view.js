@@ -4,6 +4,8 @@ import { paintQuad, paintBalcony, FLOOR, ORIGIN } from './quad2d.js';
 import { Sheet, hex } from './pixels.js';
 import { STAGE, platformsAt, riverAt } from './arenas.js';
 import { tagColor } from './seats.js';
+import { sheets } from './atlas.js';
+import { mathEffects } from './geometry.js';
 import { landscape } from './landscape.js';
 
 export const W = 576, H = 324, PX = 52; // PX: pixels per metre
@@ -40,6 +42,9 @@ export function createView(canvas) {
   const put = (img, x, y, flip = false) => { x = Math.round(x); y = Math.round(y); if (flip) { g.save(); g.translate(x + img.width, y); g.scale(-1, 1); g.drawImage(img, 0, 0); g.restore(); } else g.drawImage(img, x, y); };
   const body = (img, sx, sy) => put(img, sx - FRAME.x, sy - FRAME.y);
 
+  const math = mathEffects({disc,rect});
+  const coffee = picture(sheets.get('actions/espresso'));
+  const puff = (x,y,i) => g.drawImage(coffee,i*64,64,64,64,Math.round(x)-32,Math.round(y)-60,64,64);
   const land = landscape({g, W, H, PX, X, Y, rect, disc, picture});
   function scenery(key = 'quad') {
     if (key !== 'quad') { land.back(key, cam, ox, oy); return; }
@@ -83,6 +88,7 @@ export function createView(canvas) {
   function handle(events, m) {
     for (const e of events) {
       const f = m.fighters[e.slot];
+      if (e.type === 'burst') spray(14,e.x,e.y,e.coffee ? ['#733318','#ffa12e','#fff0be'] : ['#ffc14f','#36f4df','#fff2c5'],2.8,15,{up:0.8});
       if (e.type === 'hit') { const k = Math.min(2, e.power / 9); add('spark', e.x, e.y, 9 + k * 3, { size: 9 + k * 10 }); spray(5 + k * 8, e.x, e.y, FIRE, 1.6 + k * 1.3, 20, { dir: e.dir }); shake = Math.max(shake, e.dmg > 8 ? 2 + k * 2 : 1); }
       else if (e.type === 'dust') { add('chalk', e.x, e.y + 0.25, 44); spray(20, e.x, e.y, SNOW, 2.4, 30, { up: 1 }); shake = Math.max(shake, 3); }
       else if (e.type === 'land' && e.speed > 5) spray(8, e.x, e.y + 0.03, SNOW, 1.2, 16, { up: 0.8 });
@@ -129,6 +135,13 @@ export function createView(canvas) {
     const on = v && v.prop && f.t > v.startup - 3 && f.t < v.startup + v.active + 6;
     if (on && v.prop === 'wheel') put(wheels[Math.floor(time / 2) % 4], x - 30, y - 34, f.face > 0);
     if (on && v.prop === 'papers') for (let i = 0; i < 6; i++) { const b = time * 0.22 + i * 1.05; if (Math.sin(b) < 0) put(papers[(i + (time >> 2)) % 6], x + Math.cos(b) * 34 - 8, y - ((i * 22 + time * 3) % 130) - 4); }
+    if (on && v.prop === 'steam') {
+      const t=f.t-v.startup;
+      if(t>0) {
+        puff(x,y+Math.min(32,t*3),Math.min(2,Math.floor(t/4)));
+        if(t>7 && t<19) puff(x-f.face*16,y+Math.min(64,t*5),Math.floor((t-7)/4));
+      }
+    }
     const capOut = a.kind === 'thomas' && m.shots.some(s => s.type === 'cap' && s.owner === f.slot);
     if (capOut && !pose.bare) {
       if (!capless.has(pose)) capless.set(pose, { ...pose, bare: true });
@@ -136,6 +149,11 @@ export function createView(canvas) {
     }
     // On the ledge, hang by the hands rather than standing at the feet.
     body(sprite(a.kind, a.look, pose, f.face), x + jolt, y + (f.state === 'ledge' ? 32 : 0));
+    if (v?.shoot==='packing' && f.t<=v.startup) {
+      const t=f.t/v.startup;
+      if (t>0.35) math.diagram(x+f.face*(18+12*t),y-97,f.t,Math.round(2+7*t));
+    }
+    if (on && v.prop === 'tiles' && f.t>v.startup) math.wave(x,y,f.t-v.startup);
     if (on && v.prop === 'papers') for (let i = 0; i < 6; i++) { const b = time * 0.22 + i * 1.05; if (Math.sin(b) >= 0) put(papers[(i + (time >> 2)) % 6], x + Math.cos(b) * 34 - 8, y - ((i * 22 + time * 3) % 130) - 4); }
     if (on && f.t > v.startup && f.t <= v.startup + v.active) {
       if (v.prop === 'flash') {
@@ -158,7 +176,12 @@ export function createView(canvas) {
   function drawShots(m) {
     for (const s of m.shots) {
       const x = X(s.x), y = Y(s.y);
-      if (s.type === 'eraser') put(erasers[(s.t >> 1) % 8], x - 9, y - 9, s.dir < 0);
+      if (s.type === 'packing') math.flight(x,y,s);
+      else if(s.type === 'espresso') {
+        g.save(); g.translate(x,y); g.scale(s.dir,1);
+        g.drawImage(coffee,64*(Math.floor(s.t/3)%3),0,64,64,-46,-32,64,64); g.restore();
+      }
+      else if (s.type === 'eraser') put(erasers[(s.t >> 1) % 8], x - 9, y - 9, s.dir < 0);
       else if (s.type === 'sloth') {
         const frame = s.t <= 5 ? 0 : s.t <= 23 ? 1 : 2;
         put(sloths[frame], x - 24, y - 22, s.vx < 0);

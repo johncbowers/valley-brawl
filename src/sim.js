@@ -81,9 +81,10 @@ function runMove(m, f, inp) {
   f.t++;
   const active = f.t > v.startup && f.t <= v.startup + v.active;
   if (f.t === v.startup + 1) {
-    emit(m, v.shoot ? 'throw' : 'swing', f, { move: f.moveId, chord: v.shoot === 'chord' });
+    emit(m, v.shoot ? 'throw' : 'swing', f, { move: f.moveId, chord: v.shoot === 'chord', projectile:v.shoot });
     if (v.rise) { f.vy = v.rise; f.vx = inp.x * 4.5; f.ground = false; f.floor = null; }
     if (v.shoot) shoot(m, f, v.shoot);
+    if (v.prop === 'tiles') emit(m,'slam',f);
   }
   if (v.dash) {
     if (active) { f.vx = f.face * v.dash; if (!f.ground) f.vy = Math.max(f.vy, -1.2); }
@@ -98,6 +99,10 @@ function runMove(m, f, inp) {
 
 function shoot(m, f, type) {
   const base = { owner: f.slot, type, x: f.x + f.face * 0.7, y: f.y + 1.35, t: 0, dir: f.face, struck: new Map() };
+  // Phil's short pour falls past a low guard. The larger diagram travels
+  // at eye level so a crouching opponent can let it pass overhead.
+  if (type === 'espresso') m.shots.push({ ...base, x: f.x+f.face*1.04, y:f.y+1.65, vx: f.face*9.8, vy: 0.45, life: 23, r: 0.25, dmg: 8, angle: 65, base: 5.7, growth: 5.1 });
+  if (type === 'packing') m.shots.push({ ...base, x: f.x+f.face*1.04, y:f.y+1.82, vx: f.face*8.5, vy: 0, life: 59, r: 0.42, dmg: 10, angle: 37, base: 6.1, growth: 6.1 });
   if (type === 'eraser') m.shots.push({ ...base, vx: f.face * 11, vy: 3.8, life: 80, r: 0.25, dmg: 7, angle: 58, base: 5, growth: 4 });
   // The sound wave starts strong and wide, then fades as it travels.
   if (type === 'chord') m.shots.push({ ...base, vx: f.face * 10, vy: 0, y: f.y + 1, life: 34, r: 0.45, dmg: 7, angle: 32, base: 5.5, growth: 3.5 });
@@ -124,6 +129,7 @@ function stepShots(m) {
       s.vx = s.dir * (1 - 2 * u) * 24;
     }
     if (s.type === 'smoke') s.r = 0.23 + 0.29 * s.t / s.life;
+    if (s.type === 'espresso') s.vy -= 24 * DT;
     if (s.type === 'eraser') s.vy -= 13 * DT;
     if (s.type === 'chord') { s.r = Math.min(0.85, s.r + 0.02); s.dmg = 7 - s.t * 0.1; }
     if (s.type === 'cap') {
@@ -146,6 +152,10 @@ function stepShots(m) {
       if (f.slot === s.owner || s.struck.has(f.slot) || !touches(f, s.x, s.y, s.r || 0.25)) continue;
       s.struck.set(f.slot, s.t);
       strike(m, o, f, s, Math.sign(s.vx) || s.dir, 1, s);
+      if (s.type === 'espresso' || s.type === 'packing') {
+        m.events.push({ type:'burst', slot:s.owner, x:s.x, y:s.y, coffee:s.type==='espresso' });
+        s.life=0; break;
+      }
     }
   }
   m.shots = m.shots.filter(s => s.t < s.life && Math.abs(s.x) < STAGE.blast.x && s.y > STAGE.blast.bottom);

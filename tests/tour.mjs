@@ -42,7 +42,7 @@ for (const arena of Object.keys(ARENAS)) {
         }
       }
     }
-    const four = simulate(arena,roster.slice(1),Array(4).fill(level),count+500,1,480);
+    const four = simulate(arena,Array.from({length:4},(_,i)=>roster[(count+i)%roster.length]),Array(4).fill(level),count+500,1,480);
     if(!four.m.over) timedOut.push([arena,level,'four',count+500]);
   }
   console.log(arena,'mean seconds',Math.round(times.reduce((a,b)=>a+b,0)/times.length),'longest',Math.max(...times));

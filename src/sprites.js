@@ -1,3 +1,4 @@
+import { FIGHTERS, KINDS } from './fighters.js';
 import { Sheet, hex, local, layers, ramp } from './pixels.js';
 import { JOHN_SELECT, THOMAS_SELECT } from './art.js';
 import { sheets, guardKey, actionKey } from './atlas.js';
@@ -22,16 +23,11 @@ function drawGuard(kind, dir, sink = 0) {
 // Look 0 is the real outfit; the others are for two players picking the same fighter.
 const alternates = [{}, { dye: [0.5, 1.5, 0.65] }, { dye: [2, 0.6, 0.6] }, { dye: [1.5, 1.5, 0.65] }];
 const EXTRA = {
-  chris: alternates, will: alternates, maddy: alternates,
+  ...Object.fromEntries(KINDS.map(k => [k, alternates])),
   // Spare outfits swap the navy, in the reference art as well as the drawn frames.
   john: [{}, { dye: [0.55, 1.35, 0.55] }, { dye: [2.1, 0.55, 0.5] }, { dye: [1.35, 1.3, 0.72] }],
   thomas: [{}, { dye: [0.55, 1.5, 0.5] }, { dye: [2.1, 0.6, 0.5] }, { dye: [1.4, 1.4, 0.72] }],
 };
-export const TAGS = {
-  chris: ['#f07450', '#58b876', '#7098ef', '#e4af50'],
-  will: ['#38c6b8', '#78ac50', '#d86c85', '#f6a540'],
-  maddy: ['#b898ff', '#45b890', '#d05c78', '#e4bd78'],
-  john: ['#f0a030', '#58a070', '#5888b8', '#a080d0'], thomas: ['#6888f0', '#40b0c8', '#d86878', '#70b080'] };
 const isNavy = c => (c & 255) > (c >> 16) * 1.25 && (c & 255) > 24 && (c & 255) < 200;
 const dye = (c, k) => !k || !isNavy(c) ? c : (Math.min(248, Math.round((c >> 16) * k[0] / 8) * 8) << 16 | Math.min(248, Math.round((c >> 8 & 255) * k[1] / 8) * 8) << 8 | Math.min(248, Math.round((c & 255) * k[2] / 8) * 8));
 // Reference pictures, unpacked into colour sheets.
@@ -64,18 +60,17 @@ function attacks(kind) {
   const frames = sequence(firstMove);
   const move = (start = 1, active = 1, loop = 0) =>
     ({ w: frames(start), h: frames(active), r: frames(1), loop });
-  const punches = kind === 'john' || kind === 'chris';
+  const punches = FIGHTERS[kind].style === 'power';
   return {
     jab: move(), side: move(), up: move(), down: punches ? move() : move(1, 2),
     nair: punches ? move(1, 2, 4) : move(), fair: move(),
     uair: punches ? move() : move(1, 2, 3), dair: move(),
     nspecial: move(), sspecial: kind === 'john' ? move(2, 2, 5) : kind === 'thomas' ? move() : move(1, 2, kind === 'will' ? 0 : 4),
     uspecial: move(1, 2, punches ? 5 : 4), dspecial: kind === 'john' ? move(2) : move(),
-    ...(punches ? {} : { riposte: move() }),
+    ...(FIGHTERS[kind].moves.riposte ? { riposte: move() } : {}),
   };
 }
-export const MOVES = { john: attacks('john'), thomas: attacks('thomas'),
-  chris: attacks('chris'), will: attacks('will'), maddy: attacks('maddy') };
+export const MOVES = Object.fromEntries(KINDS.map(kind => [kind, attacks(kind)]));
 MOVES.thomas.sspecial.h[0].bare = MOVES.thomas.sspecial.r[0].bare = true;
 
 // Which drawing shows this fighter right now?

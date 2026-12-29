@@ -12,6 +12,7 @@
 <main id="menu">
   <header>
     <h1>Valley Brawlers</h1>
+    <button id="shuffle" class="quiet" title="Random fighter (T)">Random</button>
     <label>Lives <select id="stocks"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
     <button id="how" class="quiet">Controls</button>
   </header>
@@ -20,7 +21,7 @@
     <div id="fighterName"></div><div id="fighterTitle"></div>
   </section>
   <section id="roster">
-    <h2><span id="owner"></span> Choose fighter</h2>
+    <h2><span id="owner"></span> Fighters <span id="pageNav" hidden><button id="prevFaces" aria-label="Previous fighters" title="Previous (Q)">&lt;</button><span id="pageNo"></span><button id="nextFaces" aria-label="Next fighters" title="Next (E)">&gt;</button></span></h2>
     <div id="grid" aria-label="Fighters"></div>
     <div id="plan"></div>
   </section>
@@ -53,6 +54,7 @@
   </table>
   <p>Add a direction to Attack or Special for a new move. Hold Attack to charge. Knocked off? Jump, then Up + Special.</p>
   <div id="moves"></div>
+  <div id="moveNav" hidden><button id="prevMoves" class="quiet" aria-label="Previous moves">&lt;</button> <span id="moveNo"></span> <button id="nextMoves" class="quiet" aria-label="Next moves">&gt;</button></div>
   <div id="padstatus"></div>
   <button id="close">Close</button>
 </section>

@@ -1,6 +1,7 @@
 import { loadArt } from './atlas.js';
 import { createMatch, step, DT } from './sim.js';
-import { FIGHTERS } from './fighters.js';
+import { FIGHTERS, KINDS } from './fighters.js';
+import { PAGE, pages } from './roster.js';
 import { createLobby } from './lobby.js';
 import { label, tagColor } from './seats.js';
 import { ARENAS } from './arenas.js';
@@ -9,7 +10,7 @@ import { createView } from './view.js';
 import { listen, read, pads } from './input.js';
 import { wake, play, toggleMute } from './sound.js';
 
-const $ = id => document.getElementById(id), KINDS = Object.keys(FIGHTERS), body = document.body;
+const $ = id => document.getElementById(id), body = document.body;
 const state = () => body.dataset.state, go = s => { body.dataset.state = s; };
 let lobby;
 let view, match, brains, picks, clock = 0, left = 0, finish = 0, wonAt = 0, slow = 1, cards = [], tags = [], faces = {}, calls = 0;
@@ -125,10 +126,21 @@ function frame(now) {
 }
 
 $('fight').onclick = $('again').onclick = startMatch; $('change').onclick = $('quit').onclick = openMenu; $('resume').onclick = pause;
-$('how').onclick = () => { $('controls').hidden = false; $('menu').inert=true; $('close').focus(); }; $('close').onclick = () => { $('controls').hidden = true; $('menu').inert=false; $('how').blur(); };
+$('how').onclick = () => { movePage(0); $('controls').hidden = false; $('menu').inert=true; $('close').focus(); }; $('close').onclick = () => { $('controls').hidden = true; $('menu').inert=false; $('how').blur(); };
 $('mute').onclick = () => { $('mute').textContent = 'Sound: ' + (toggleMute() ? 'off' : 'on'); };
-$('moves').innerHTML = ['Fighter', 'Special', 'Side', 'Up', 'Down'].map(s => '<b>' + s + '</b>').join('')
-  + KINDS.map(k => '<b>' + FIGHTERS[k].name + '</b>' + FIGHTERS[k].specials.map(s => '<div>' + s + '</div>').join('')).join('');
+let showing=0;
+function movePage(index) {
+  const count=pages(KINDS.length);
+  showing=(index+count)%count;
+  $('moveNav').hidden=count===1;
+  $('moveNo').textContent=(showing+1)+'/'+count;
+  $('moves').innerHTML = ['Fighter','Special','Side','Up','Down'].map(s=>'<b>'+s+'</b>').join('')
+    + KINDS.slice(showing*PAGE,(showing+1)*PAGE).map(k=>'<b>'+FIGHTERS[k].name+'</b>'
+      + FIGHTERS[k].specials.map(s=>'<div>'+s+'</div>').join('')).join('');
+}
+$('prevMoves').onclick=()=>movePage(showing-1);
+$('nextMoves').onclick=()=>movePage(showing+1);
+movePage(0);
 addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat) return; if (!$('controls').hidden) $('close').click(); else pause(); });
 addEventListener('pointerdown', wake); addEventListener('blur', () => { if (state() === 'fight') pause(); });
 listen();

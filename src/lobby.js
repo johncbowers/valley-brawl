@@ -1,19 +1,12 @@
 import { ARENAS } from './arenas.js';
-import { FIGHTERS } from './fighters.js';
+import { FIGHTERS, KINDS as kinds } from './fighters.js';
 import { LEVELS } from './cpu.js';
-import { TAGS } from './sprites.js';
+import { stepFace, stepPage, pageOf, pages } from './roster.js';
 import { pads, read } from './input.js';
 import { play, wake } from './sound.js';
 
 const $ = id => document.getElementById(id);
-const kinds = Object.keys(FIGHTERS), arenas = Object.keys(ARENAS);
-const tips = {
-  john: 'Block their landing with an eraser. Roll in behind it.',
-  thomas: 'Toss the cap, then move to steer its return through a rival.',
-  chris: 'Follow a smoke ring with Coney Rush. Drop on rivals from above.',
-  will: 'Toss Sloth Baby at range. Use the camera flash up close.',
-  maddy: 'Tag them with the beam, then close the gap with Cone Zone.',
-};
+const arenas = Object.keys(ARENAS);
 import { tagColor, label } from './seats.js';
 const sound = () => play({type:'click'});
 const gridStep = (i,dx,dy) => ((Math.floor(i/3)+dy+2)%2)*3 + ((i%3+dx+3)%3);
@@ -44,15 +37,12 @@ export function createLobby(view, face, start) {
   const chosen = () => slots.map((s,slot)=>({...s,slot})).filter(p=>p.by!=='off')
     .map((p,i,all)=>({...p, look:all.slice(0,i).filter(o=>o.kind===p.kind).length}));
 
-  const tiles = [...kinds,'random'].map((k,i)=>{
-    const tile=button('tile',FIGHTERS[k]?.name || 'Random fighter');
+  const tiles = kinds.map((k,i)=>{
+    const tile=button('tile',FIGHTERS[k].name);
     tile.id=k;
-    if (k==='random') tile.append('?');
-    else {
-      tile.style.setProperty('--accent',TAGS[k][0]);
-      tile.innerHTML='<img alt="">'; tile.firstChild.src=face({kind:k,look:0});
-    }
-    const caption=document.createElement('b'); caption.textContent=FIGHTERS[k]?.name || 'Random';
+    tile.style.setProperty('--accent',FIGHTERS[k].accent || '#5771bc');
+    tile.innerHTML='<img alt="">'; tile.firstChild.src=face({kind:k,look:0});
+    const caption=document.createElement('b'); caption.textContent=FIGHTERS[k].name;
     const flags=document.createElement('span'); flags.className='flags'; flags.setAttribute('aria-hidden','true');
     tile.append(caption,flags); tile.onclick=()=>choose(active,i);
     $('grid').append(tile);
@@ -89,13 +79,17 @@ export function createLobby(view, face, start) {
     $('owner').textContent=p ? label(p) : 'P'+(active+1);
     $('fighterName').textContent=info.name;
     $('fighterTitle').textContent=info.title;
-    $('plan').textContent=tips[focus.kind];
+    $('plan').textContent=info.tip || info.specials.join(' / ');
+    const page=pageOf(slot.cursor);
+    $('pageNav').hidden=pages(kinds.length)===1;
+    $('pageNo').textContent=(page+1)+'/'+pages(kinds.length);
     if(key!==lastProfile) {
       const art=$('portrait'); art.classList.remove('enter');
       art.src=pictures[key] ||= view.artwork(focus.kind,focus.look);
       art.alt=info.name; void art.offsetWidth; art.classList.add('enter'); lastProfile=key;
     }
     tiles.forEach(({tile,flags},i)=>{
+      tile.hidden=pageOf(i)!==page;
       const sel=i===slot.cursor;
       tile.classList.toggle('active',sel);
       tile.setAttribute('aria-pressed',String(sel)); flags.replaceChildren();
@@ -152,9 +146,18 @@ export function createLobby(view, face, start) {
     const s=slots[i];
     if(s.by==='off') s.by='cpu';
     s.cursor=index;
-    s.kind=kinds[index] || kinds[(kinds.indexOf(s.kind)+1+Math.floor(Math.random()*(kinds.length-1)))%kinds.length];
+    s.kind=kinds[index];
     sound(); redraw();
   }
+  function pageTurn(dir) {
+    choose(active,stepPage(slots[active].cursor,dir,kinds.length));
+  }
+  $('shuffle').onclick=()=>{
+    $('shuffle').blur();
+    choose(active,(slots[active].cursor+1+Math.floor(Math.random()*(kinds.length-1)))%kinds.length);
+  };
+  $('prevFaces').onclick=()=>pageTurn(-1);
+  $('nextFaces').onclick=()=>pageTurn(1);
   function highlight(i) {
     candidate=i;
     stages.forEach((el,j)=>{
@@ -179,7 +182,7 @@ export function createLobby(view, face, start) {
       const j=gridStep(candidate,dx,dy);
       highlight(j); stages[j].focus({preventScroll:true}); sound(); return;
     }
-    choose(i,gridStep(slots[i].cursor,dx,dy));
+    choose(i,stepFace(slots[i].cursor,dx,dy,kinds.length));
   }
   $('arena').onclick=showStages;
   $('back').onclick=()=>closeStages(false); $('confirm').onclick=()=>closeStages(true);
@@ -210,6 +213,8 @@ export function createLobby(view, face, start) {
     }
     if(/^Digit[1-4]$/.test(c)) edit(Number(c.slice(-1))-1);
     else if(c==='KeyR') showStages();
+    else if(c==='KeyT') $('shuffle').click();
+    else if(pages(kinds.length)>1 && (c==='KeyQ'||c==='KeyE')) pageTurn(c==='KeyQ'?-1:1);
     else if(c==='KeyF' || c==='Comma') next();
     else if(c==='Enter' && !(e.target.tagName==='BUTTON' && e.target.offsetWidth && e.target.matches(':focus-visible'))) {
       e.preventDefault(); start();

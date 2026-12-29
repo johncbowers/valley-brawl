@@ -14,7 +14,10 @@ export function play(e) {
   switch (e.type) {
     case 'hit': { const p = Math.min(1, e.power / 18); noise(0.5 + p * 0.5, 0.08 + p * 0.12, 1800 - p * 900, 'lowpass', 1, 200); tone(0.5 + p * 0.6, 0.12 + p * 0.22, 190 - p * 60, 42); if (p > 0.7) noise(0.35, 0.4, 3000, 'highpass', 1, 700); break; }
     case 'swing': noise(0.16, 0.13, 700, 'bandpass', 1.4, 2200); break;
-    case 'throw': if (e.chord) { for (const f of [110, 165, 220, 277]) { tone(0.2, 0.7, f, f * 0.99, 'sawtooth'); tone(0.12, 0.6, f * 1.005, f, 'square'); } break; } noise(0.2, 0.2, 1200, 'bandpass', 2, 3200); break;
+    case 'throw':
+      if(e.projectile==='espresso') { noise(0.24,0.18,3300,'bandpass',1.8,540); tone(0.17,0.13,290,90); break; }
+      if(e.projectile==='packing') { tone(0.16,0.4,315,1220,'sine'); tone(0.08,0.25,640,1900,'triangle',0.06); break; }
+      if (e.chord) { for (const f of [110, 165, 220, 277]) { tone(0.2, 0.7, f, f * 0.99, 'sawtooth'); tone(0.12, 0.6, f * 1.005, f, 'square'); } break; } noise(0.2, 0.2, 1200, 'bandpass', 2, 3200); break;
     case 'jump': tone(0.1, 0.12, 210, 420, 'triangle'); break;
     case 'land': if (e.speed > 5) noise(0.16, 0.09, 420, 'lowpass', 1, 120); break;
     case 'block': tone(0.25, 0.12, 700, 420, 'triangle'); noise(0.2, 0.06, 2600); break;

@@ -1,9 +1,10 @@
+import { FIGHTERS, KINDS } from './fighters.js';
 import { ARENAS } from './arenas.js';
 import { Sheet } from './pixels.js';
 
 // Source PNGs are embedded at build time. No downloads, interpolation or palette
 // conversion. Sprite coordinates are in the same pixel grid as the stage.
-export const guards = { john: 'Bowers', thomas: 'Brooklyn', maddy: 'Maddy', chris: 'Chris', will: 'Will' };
+export const guards = Object.fromEntries(KINDS.map(k => [k,FIGHTERS[k].guard || FIGHTERS[k].name]));
 export const directions = ['Left', 'Right'];
 export const guardKey = (kind, dir) => 'guard/' + guards[kind] + '-' + directions[+(dir > 0)];
 export const files = Object.keys(guards).flatMap(kind => [-1, 1].map(dir => guardKey(kind, dir)));
@@ -33,4 +34,5 @@ for (const dir of [-1, 1]) {
   for (const kind of Object.keys(guards)) files.push(actionKey(kind, dir));
   files.push(actionKey('thomas', dir, true));
 }
-files.push('actions/caps', 'actions/sloth', 'select/chris', 'select/will', 'select/maddy');
+files.push('actions/caps', 'actions/sloth', 'actions/espresso');
+for (const kind of KINDS) if (!FIGHTERS[kind].builtInPortrait) files.push('select/' + kind);
