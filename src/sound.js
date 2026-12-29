@@ -1,11 +1,23 @@
-// Every sound is synthesized: noise for impact, falling tones for weight.
-let ctx, out, noiseBuf, muted = false;
+import { createScore } from './music.js';
+export const score = createScore(typeof BUNDLED_MUSIC === 'undefined' ? {} : BUNDLED_MUSIC);
+
+// Effects have their own compressor. The master gain controls both buses.
+let ctx, out, master, noiseBuf, muted = false;
 export function wake() {
   if (ctx) { ctx.resume(); return; }
-  ctx = new AudioContext(); out = ctx.createDynamicsCompressor(); const g = ctx.createGain(); g.gain.value = 0.5; out.connect(g).connect(ctx.destination);
+  ctx = new AudioContext();
+  out = ctx.createDynamicsCompressor();
+  master = ctx.createGain();
+  master.gain.value = muted ? 0 : 0.5;
+  out.connect(master).connect(ctx.destination);
+  score.attach(ctx,master);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
-export const toggleMute = () => (muted = !muted);
+export function toggleMute() {
+  muted = !muted;
+  master?.gain.setTargetAtTime(muted ? 0 : 0.5,ctx.currentTime,0.01);
+  return muted;
+}
 function env(vol, len, at = 0) { const g = ctx.createGain(), t = ctx.currentTime + at; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + len); g.connect(out); return g; }
 function noise(vol, len, freq, type = 'bandpass', q = 1, to = freq) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), t = ctx.currentTime; s.buffer = noiseBuf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + len); s.connect(f).connect(env(vol, len)); s.start(t, Math.random() * 0.5, len); }
 function tone(vol, len, from, to, type = 'sine', at = 0) { const o = ctx.createOscillator(), t = ctx.currentTime + at; o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len); o.connect(env(vol, len, at)); o.start(t); o.stop(t + len); }

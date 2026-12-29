@@ -51,6 +51,17 @@ From John, press E then D to select Kellie. Press Enter to fight. Use F for a qu
 2. Add `art/guard/Name-Left.png`, `art/guard/Name-Right.png` (128 × 128 with foot origin at 64,125), `art/select/id.png`, and the two `art/actions/id-Left.png` and `art/actions/id-Right.png` sheets described below. The optional guard field overrides the name used in guard filenames. `src/atlas.js` automatically discovers the five files from the fighter entry. Register any extra props separately.
 3. Run the build and tests below. The keyboard, gamepads, Random, full portraits, alternate palettes, move list, CPU tournament and sprite checks all read the roster. Simultaneous seats stay at four. Use short display names and special names that fit the pixel UI.
 
+## Music
+
+Press a key or click to start the score. The **Music** button on the title and pause screens cycles through on, low and off, preserving effects. The browser remembers that setting where local storage is available. **All sound** on the pause screen mutes both music and effects. Pause also displays the track name and holds the song until you resume.
+
+- [Rivals](audio/rivals.mp3) plays during selection and after the victory cue.
+- [Switchback](audio/switchback.mp3) opens on the Quad, Western Slope and Massanutten. Its synth lead trades phrases with a fast guitar solo.
+- [Afterglow](audio/afterglow.mp3) opens on Court Square, Old Town and Kids Castle. The bass and rhythm guitar set up a funkier solo. The two regular battle tracks alternate on rematches.
+- [Counterpoint](audio/counterpoint.mp3) features harpsichord at the opening and in the middle of the guitar duel. It plays in the first match with Thomas and every third qualifying match afterward in a session. CPU Thomas counts. Multiple Thomases count as one match.
+
+The four original instrumental tracks were generated with OpenAI Sound, edited for looping and balanced against the game's effects. The build embeds the MP3s. No streaming connection is required.
+
 ## GitHub Pages
 
 Use **Deploy from a branch** in the repository’s [Pages settings](https://github.com/johncbowers/valley-brawl/settings/pages). Select **main** and **/(root)**, then save. The game runs at the project URL once deployment completes.
@@ -62,6 +73,7 @@ The build produces two identical files. Use `index.html` for the website and `Va
 - `node tests/kris.mjs` and `node tests/kellie.mjs` check selection, controls, movements, ledges, all 12 attacks facing both ways and results in Chrome. The Kris run also captures the dogs roaming and attacking on a turn and at the edges.
 - `node tests/phil.mjs` captures the four specials from both sides in Chrome. `node tests/growth.mjs` tests a larger in-memory roster, including an incomplete final page. No test fighters go into the game.
 - Run `node tests/arenas.mjs` for keyboard, camera, level, stage and simulated gamepad tests in Chrome. `node tests/tour.mjs` runs a seeded CPU tournament and compares opening pressure. Neither test measures human enjoyment.
+- `node tests/music.mjs` checks actual browser audio, rotation, pause and volume. Set `GAME_URL` to test an HTTP deployment in place of the local file.
 - Run `npm ci` and `npm run build` to rebuild the website and offline game.
 - `npm test` runs combat and computer match tests. `npm run smoke` exercises a match in Chrome.
 - `node tests/roster.mjs` runs repeatable keyboard sequences in Chrome. Set `CAPTURE=1` to save every second tick of the cap, jumps and sloth sequences.

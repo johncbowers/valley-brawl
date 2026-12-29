@@ -8,10 +8,12 @@ import { ARENAS } from './arenas.js';
 import { createCpu } from './cpu.js';
 import { createView } from './view.js';
 import { listen, read, pads } from './input.js';
-import { wake, play, toggleMute } from './sound.js';
+import { createRotation } from './music.js';
+import { wake, play, toggleMute, score } from './sound.js';
 
 const $ = id => document.getElementById(id), body = document.body;
 const state = () => body.dataset.state, go = s => { body.dataset.state = s; };
+const nextTrack = createRotation();
 let lobby;
 let view, match, brains, picks, clock = 0, left = 0, finish = 0, wonAt = 0, slow = 1, cards = [], tags = [], faces = {}, calls = 0;
 
@@ -19,6 +21,7 @@ const face = p => faces[p.kind + p.look] ||= view.portrait(p.kind, p.look);
 function openMenu() {
   clearChoice(); $('resume').disabled=false; $('unplugged').hidden=true;
   match = null; go('menu'); lobby.open();
+  if (score.key !== 'rivals') score.select('rivals');
   $('call').replaceChildren(); $('warning').hidden = true; calls++;
 }
 
@@ -28,6 +31,8 @@ function startMatch() {
   if (!lobby || lobby.modal || !['menu','results'].includes(state())) return;
   wake(); clearChoice(); document.activeElement.blur(); picks = lobby.chosen(); if (picks.length < 2) return;
   match = createMatch(picks, { stocks: +$('stocks').value, arena:lobby.arena });
+  score.select(nextTrack(picks,match.arena),true);
+  $('track').textContent = score.title;
   brains = picks.map(p => p.by === 'cpu' ? createCpu(p.level) : null);
   $('pauseArena').textContent = ARENAS[match.arena].name;
   $('warning').hidden=true;
@@ -53,6 +58,7 @@ function hud() {
 }
 
 function results() {
+  score.select(null);
   go('results'); wonAt = 0; play({ type: 'win' });
   const w = match.winner === null ? null : picks[match.winner];
   const duplicate = w && picks.some(p=>p!==w && p.kind===w.kind);
@@ -64,7 +70,7 @@ function results() {
 function tickFight() {
   if (left > 0) {
     if (left % 60 === 0) { call(String(left / 60)); play({ type: 'count' }); }
-    if (--left === 0) { call('Go!', 600); play({ type: 'go' }); }
+    if (--left === 0) { call('Go!', 600); play({ type: 'go' }); score.go(); }
     return;
   }
   const events = step(match, match.fighters.map((f, i) => brains[i] ? brains[i](match, f) : read(picks[i].by)));
@@ -77,8 +83,8 @@ function clearChoice() {
   for (const el of document.querySelectorAll('.padChoice')) el.classList.remove('padChoice');
 }
 function pause() {
-  if (state() === 'fight') { go('paused'); $('resume').focus(); }
-  else if (state() === 'paused' && !$('resume').disabled) { clearChoice(); go('fight'); }
+  if (state() === 'fight') { go('paused'); score.pause(true); $('resume').focus(); }
+  else if (state() === 'paused' && !$('resume').disabled) { clearChoice(); go('fight'); score.pause(false); }
 }
 function padCommand(cmd,index) {
   const screen=state();
@@ -89,7 +95,7 @@ function padCommand(cmd,index) {
   }
   if(screen!=='results' && screen!=='paused') return false;
   const paused=screen==='paused';
-  const choices=(paused?['resume','mute','quit']:['again','change']).map($).filter(b=>!b.disabled);
+  const choices=(paused?['resume','pauseMusic','mute','quit']:['again','change']).map($).filter(b=>!b.disabled);
   let i=choices.indexOf(document.activeElement);
   clearChoice();
   if(typeof cmd==='number') {
@@ -120,14 +126,34 @@ function frame(now) {
   lobby.controllers(list,padCommand);
   if (state() === 'menu') lobby.animate(dt);
   else if (state() === 'fight') { clock += dt * slow; let n = 0; while (clock >= DT && n++ < 6) { clock -= DT; tickFight(); if (state() !== 'fight') break; } if (n > 6) clock = 0; if (state() === 'fight') { view.match(match, dt * slow); hud(); } }
-  else if (state() === 'results') { wonAt += dt; view.win(match, dt, wonAt); }
+  else if (state() === 'results') {
+    if (wonAt < 1.45 && wonAt + dt >= 1.45) score.select('rivals');
+    wonAt += dt; view.win(match, dt, wonAt);
+  }
   else if (state() === 'paused') view.redraw();
   requestAnimationFrame(frame);
 }
 
 $('fight').onclick = $('again').onclick = startMatch; $('change').onclick = $('quit').onclick = openMenu; $('resume').onclick = pause;
 $('how').onclick = () => { movePage(lobby.page); $('controls').hidden = false; $('menu').inert=true; $('close').focus(); }; $('close').onclick = () => { $('controls').hidden = true; $('menu').inert=false; $('how').blur(); };
-$('mute').onclick = () => { $('mute').textContent = 'Sound: ' + (toggleMute() ? 'off' : 'on'); };
+let silent = false;
+function soundLabels() {
+  $('mute').textContent = 'All sound: ' + (silent ? 'off' : 'on');
+  $('pauseMusic').textContent = 'Music: ' + score.level;
+  $('music').textContent = silent ? 'Sound: off' : $('pauseMusic').textContent;
+}
+$('music').onclick = () => {
+  if (silent) silent = toggleMute();
+  else score.cycle();
+  soundLabels();
+};
+$('pauseMusic').onclick = () => { score.cycle(); soundLabels(); };
+$('mute').onclick = () => { silent = toggleMute(); soundLabels(); };
+soundLabels();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state()==='fight') pause();
+  score.hide(document.hidden);
+});
 let showing=0;
 function movePage(index) {
   const count=pages(KINDS.length);
