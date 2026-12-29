@@ -1,0 +1,31 @@
+// Every sound is synthesized: noise for impact, falling tones for weight.
+let ctx, out, noiseBuf, muted = false;
+export function wake() {
+  if (ctx) { ctx.resume(); return; }
+  ctx = new AudioContext(); out = ctx.createDynamicsCompressor(); const g = ctx.createGain(); g.gain.value = 0.5; out.connect(g).connect(ctx.destination);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+export const toggleMute = () => (muted = !muted);
+function env(vol, len, at = 0) { const g = ctx.createGain(), t = ctx.currentTime + at; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + len); g.connect(out); return g; }
+function noise(vol, len, freq, type = 'bandpass', q = 1, to = freq) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), t = ctx.currentTime; s.buffer = noiseBuf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + len); s.connect(f).connect(env(vol, len)); s.start(t, Math.random() * 0.5, len); }
+function tone(vol, len, from, to, type = 'sine', at = 0) { const o = ctx.createOscillator(), t = ctx.currentTime + at; o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len); o.connect(env(vol, len, at)); o.start(t); o.stop(t + len); }
+export function play(e) {
+  if (!ctx || muted) return;
+  switch (e.type) {
+    case 'hit': { const p = Math.min(1, e.power / 18); noise(0.5 + p * 0.5, 0.08 + p * 0.12, 1800 - p * 900, 'lowpass', 1, 200); tone(0.5 + p * 0.6, 0.12 + p * 0.22, 190 - p * 60, 42); if (p > 0.7) noise(0.35, 0.4, 3000, 'highpass', 1, 700); break; }
+    case 'swing': noise(0.16, 0.13, 700, 'bandpass', 1.4, 2200); break;
+    case 'throw': noise(0.2, 0.2, 1200, 'bandpass', 2, 3200); break;
+    case 'jump': tone(0.1, 0.12, 210, 420, 'triangle'); break;
+    case 'land': if (e.speed > 5) noise(0.16, 0.09, 420, 'lowpass', 1, 120); break;
+    case 'block': tone(0.25, 0.12, 700, 420, 'triangle'); noise(0.2, 0.06, 2600); break;
+    case 'break': noise(0.6, 0.5, 5000, 'highpass', 1, 1200); tone(0.4, 0.5, 900, 90, 'sawtooth'); break;
+    case 'slam': noise(0.6, 0.22, 500, 'lowpass', 1, 80); tone(0.6, 0.28, 120, 38); break;
+    case 'counter': tone(0.3, 0.5, 1320, 1310, 'sine'); tone(0.2, 0.5, 1980, 1970, 'sine'); break;
+    case 'ledge': noise(0.14, 0.05, 900); break;
+    case 'ko': noise(1, 0.9, 1400, 'lowpass', 1, 60); tone(0.9, 0.9, 170, 28); break;
+    case 'count': tone(0.3, 0.16, 523, 520, 'triangle'); break;
+    case 'go': for (const f of [523, 659, 784]) tone(0.22, 0.5, f, f * 0.995, 'triangle'); break;
+    case 'win': [392, 523, 659, 784, 1047].forEach((f, i) => tone(0.25, i === 4 ? 0.9 : 0.22, f, f * 0.998, 'triangle', i * 0.13)); break;
+    case 'click': tone(0.12, 0.06, 620, 500, 'triangle'); break;
+  }
+}

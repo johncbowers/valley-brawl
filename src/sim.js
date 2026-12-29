@@ -1,0 +1,337 @@
+// The fight itself: one deterministic step per 60th of a second, no graphics.
+import { FIGHTERS } from './fighters.js';
+
+export const DT = 1 / 60;
+export const STAGE = {
+  half: 6.4,
+  platforms: [{ x: -3.3, y: 2.1, half: 1.4 }, { x: 3.3, y: 2.1, half: 1.4 }],
+  spawns: [-3.3, 3.3, -1.1, 1.1],
+  blast: { x: 14, top: 10.5, bottom: -7 },
+};
+export const NO_INPUT = Object.freeze({ x: 0, y: 0, jump: false, attack: false, special: false, shield: false });
+const BUTTONS = ['jump', 'attack', 'special', 'shield'];
+const BUFFER = 6;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const toward = (v, target, step) => v < target ? Math.min(target, v + step) : Math.max(target, v - step);
+
+export function createMatch(picks, { stocks = 3 } = {}) {
+  return {
+    frame: 0, over: false, winner: null, shots: [], events: [],
+    fighters: picks.map((pick, i) => ({
+      slot: i, kind: pick.kind, spec: FIGHTERS[pick.kind],
+      x: STAGE.spawns[i], y: i < 2 ? STAGE.platforms[i].y : 0, vx: 0, vy: 0, face: STAGE.spawns[i] < 0 ? 1 : -1,
+      ground: true, floor: i < 2 ? STAGE.platforms[i] : null, jumps: 1, damage: 0, stocks, state: 'free', t: 0, move: null, moveId: null, charge: 0,
+      struck: new Map(), hitstop: 0, stun: 0, invuln: 0, shield: 100, dropping: 0, ledgeWait: 0, spun: false,
+      prev: { ...NO_INPUT }, buffer: { jump: 0, attack: 0, special: 0, shield: 0 }, lastHit: null, kos: 0, falls: 0, dealt: 0,
+    })),
+  };
+}
+
+const emit = (m, type, f, extra = {}) => m.events.push({ type, slot: f.slot, x: f.x, y: f.y, ...extra });
+
+function setState(f, state) { f.state = state; f.t = 0; f.move = null; f.moveId = null; f.charge = 0; }
+
+function startMove(m, f, id) {
+  const move = f.spec.moves[id];
+  if (move.shoot && m.shots.filter(s => s.owner === f.slot).length >= move.limit) return false;
+  setState(f, 'attack');
+  f.move = move; f.moveId = id; f.struck.clear();
+  if (move.lunge) f.vx = f.face * move.lunge;
+  if (move.drop) f.vy = f.ground ? 9 : 5;
+  if (move.drop) f.ground = false;
+  emit(m, 'start', f, { move: id });
+  return true;
+}
+
+function take(f, button) { if (!f.buffer[button]) return false; f.buffer[button] = 0; return true; }
+
+function jump(m, f, power = 1) {
+  if (!f.ground) f.jumps--;
+  f.vy = f.spec.jump * power; f.ground = false; f.floor = null;
+  emit(m, 'jump', f);
+}
+
+function act(m, f, inp) {
+  const sideways = Math.abs(inp.x) > 0.4, up = inp.y > 0.5, down = inp.y < -0.5;
+  if (take(f, 'special')) {
+    if (sideways) f.face = Math.sign(inp.x);
+    const id = up ? 'uspecial' : down ? 'dspecial' : sideways ? 'sspecial' : 'nspecial';
+    // One side special per airtime, so it can't be repeated to float home.
+    if (!(id === 'sspecial' && !f.ground && f.spun) && startMove(m, f, id)) {
+      if (id === 'sspecial' && !f.ground) f.spun = true;
+      return true;
+    }
+  }
+  if (take(f, 'attack')) {
+    if (f.ground && sideways) f.face = Math.sign(inp.x);
+    const id = f.ground ? (up ? 'up' : down ? 'down' : sideways ? 'side' : 'jab')
+      : up ? 'uair' : down ? 'dair' : sideways ? 'fair' : 'nair';
+    if (id === 'fair') f.face = Math.sign(inp.x);
+    return startMove(m, f, id);
+  }
+  if (f.buffer.jump && (f.ground || f.jumps > 0)) { f.buffer.jump = 0; jump(m, f, f.ground ? 1 : 0.94); return false; }
+  if (inp.shield && f.ground && f.shield > 12) { setState(f, 'shield'); return true; }
+  if (!f.ground && take(f, 'shield')) {
+    setState(f, 'dodge'); f.invuln = 20; f.vx = inp.x * 6; f.vy = inp.y * 5; return true;
+  }
+  return false;
+}
+
+function runMove(m, f, inp) {
+  const v = f.move;
+  if (v.charge && f.t === v.startup - 3 && inp.attack && f.charge < 45) { f.charge++; return; }
+  f.t++;
+  const active = f.t > v.startup && f.t <= v.startup + v.active;
+  if (f.t === v.startup + 1) {
+    emit(m, v.shoot ? 'throw' : 'swing', f, { move: f.moveId });
+    if (v.rise) { f.vy = v.rise; f.vx = inp.x * 4.5; f.ground = false; f.floor = null; }
+    if (v.shoot) shoot(m, f, v.shoot);
+  }
+  if (v.dash) {
+    if (active) { f.vx = f.face * v.dash; if (!f.ground) f.vy = Math.max(f.vy, -1.2); }
+    else f.vx *= 0.88;
+  }
+  if (v.drop) {
+    if (f.t === v.startup) f.vy = -17;
+    if (f.t > v.startup && f.ground && f.t < v.startup + v.active - 2) { f.t = v.startup + v.active - 2; emit(m, 'slam', f); }
+  }
+  if (f.t > v.startup + v.active + v.recovery) setState(f, v.helpless && !f.ground ? 'helpless' : 'free');
+}
+
+function shoot(m, f, type) {
+  const base = { owner: f.slot, type, x: f.x + f.face * 0.7, y: f.y + 1.35, t: 0, dir: f.face, struck: new Map() };
+  if (type === 'chalk') m.shots.push({ ...base, vx: f.face * 12, vy: 3.2, life: 75, dmg: 6, angle: 50, base: 4.5, growth: 3 });
+  if (type === 'cap') m.shots.push({ ...base, vx: f.face * 13, vy: 0, life: 150, dmg: 5, angle: 45, base: 4.5, growth: 2.5 });
+}
+
+function stepShots(m) {
+  for (const s of m.shots) {
+    s.t++;
+    const o = m.fighters[s.owner];
+    if (s.type === 'chalk') s.vy -= 11 * DT;
+    if (s.type === 'cap') {
+      if (s.t < 30) s.vx *= 0.955;
+      else {
+        if (s.t === 30) s.struck.clear();
+        const dx = o.x - s.x, dy = o.y + 1.3 - s.y, d = Math.hypot(dx, dy) || 1, speed = Math.min(17, (s.t - 28) * 0.7);
+        s.vx = dx / d * speed; s.vy = dy / d * speed;
+        if (d < 0.6 || o.state === 'gone' || o.state === 'respawn') s.life = 0;
+      }
+    }
+    s.x += s.vx * DT; s.y += s.vy * DT;
+    if (s.type === 'chalk' && s.y < 0.05 && Math.abs(s.x) < STAGE.half) { s.life = 0; emit(m, 'poof', s); }
+    if (s.t >= s.life) continue;
+    for (const f of m.fighters) {
+      if (f.slot === s.owner || s.struck.has(f.slot) || !touches(f, s.x, s.y, 0.25)) continue;
+      s.struck.set(f.slot, s.t);
+      strike(m, o, f, s, Math.sign(s.vx) || s.dir, 1, s);
+      if (s.type === 'chalk') s.life = 0;
+    }
+  }
+  m.shots = m.shots.filter(s => s.t < s.life && Math.abs(s.x) < STAGE.blast.x && s.y > STAGE.blast.bottom);
+}
+
+function touches(f, x, y, r) {
+  if (f.invuln > 0 || f.state === 'gone' || f.state === 'respawn') return false;
+  const top = f.state === 'free' && f.crouch ? 0.8 : 1.45;
+  return Math.hypot(x - f.x, y - clamp(y, f.y + 0.3, f.y + top)) < r + 0.36;
+}
+
+export function launchSpeed(target, h, scale = 1) {
+  return (h.base + h.growth * target.damage / 100) * scale * 100 / target.spec.weight;
+}
+
+function strike(m, from, f, h, dir, scale, shot = null) {
+  const at = { x: (f.x * 2 + (shot ? shot.x : from.x)) / 3, y: shot ? shot.y : f.y + 1.05 };
+  if (f.state === 'attack' && f.move.counter && f.t > f.move.startup && f.t <= f.move.startup + f.move.active) {
+    const reply = Math.max(9, h.dmg * scale * 1.2);
+    f.face = Math.sign(from.x - f.x) || f.face;
+    startMove(m, f, 'riposte');
+    f.reply = reply; f.invuln = 14;
+    if (!shot) from.hitstop = 14;
+    emit(m, 'counter', f);
+    return;
+  }
+  const dmg = h.dmg * scale;
+  if (f.state === 'shield') {
+    f.shield -= dmg * 2.2; f.vx = dir * 3;
+    if (!shot) from.hitstop = 4;
+    emit(m, 'block', f, at);
+    if (f.shield <= 0) { f.shield = 0; setState(f, 'dazed'); f.vy = 7; f.ground = false; f.floor = null; emit(m, 'break', f); }
+    return;
+  }
+  f.damage = Math.min(999, f.damage + dmg);
+  from.dealt += dmg; f.lastHit = from.slot;
+  const speed = launchSpeed(f, h, scale > 1 ? 1 + (scale - 1) * 0.7 : 1);
+  // Holding a direction as you're hit bends the launch by up to 14 degrees.
+  const rad = h.angle * Math.PI / 180, bend = (f.prev.y * Math.cos(rad) - f.prev.x * dir * Math.sin(rad)) * 0.24;
+  setState(f, 'stun');
+  f.vx = Math.cos(rad + bend) * speed * dir; f.vy = Math.sin(rad + bend) * speed;
+  if (f.vy < 0 && f.ground) f.vy = -f.vy * 0.75;
+  f.stun = Math.round(7 + speed * 1.55); f.launched = speed; f.face = -dir;
+  if (f.vy > 1) { f.ground = false; f.floor = null; }
+  const stop = Math.round(clamp(3 + dmg * 0.55, 3, 13));
+  f.hitstop = stop; if (!shot) from.hitstop = stop;
+  emit(m, 'hit', f, { ...at, power: speed, dmg, dir });
+}
+
+function resolveHits(m) {
+  // Gather first, so two moves that land on the same frame both count.
+  const landed = [];
+  for (const f of m.fighters) {
+    const v = f.move;
+    if (f.state !== 'attack' || f.hitstop || !v.boxes.length || f.t <= v.startup || f.t > v.startup + v.active) continue;
+    const finishing = v.finish && f.t > v.startup + v.active - 3;
+    for (const o of m.fighters) {
+      if (o === f) continue;
+      const last = f.struck.get(o.slot);
+      if (last !== undefined && !(v.multi && f.t - last >= v.multi) && !(finishing && last <= v.startup + v.active - 3)) continue;
+      if (!v.boxes.some(([bx, by, r]) => touches(o, f.x + bx * f.face, f.y + by, r))) continue;
+      f.struck.set(o.slot, f.t);
+      let h = finishing ? v.finish : v;
+      if (f.moveId === 'riposte') h = { ...v, dmg: f.reply || v.dmg };
+      landed.push([f, o, h, v.spread ? Math.sign(o.x - f.x) || f.face : f.face, 1 + f.charge / 45 * 0.5]);
+    }
+  }
+  for (const [f, o, h, dir, scale] of landed) strike(m, f, o, h, dir, scale);
+}
+
+function physics(m, f, inp) {
+  const s = f.spec, wasY = f.y;
+  const free = f.state === 'free' || f.state === 'helpless' || (f.state === 'attack' && !f.ground && !f.move.dash);
+  f.crouch = f.state === 'free' && f.ground && inp.y < -0.5;
+  if (free && f.state !== 'attack' && f.ground) {
+    if (Math.abs(inp.x) > 0.25 && !f.crouch) { f.face = Math.sign(inp.x); f.vx = toward(f.vx, inp.x * s.run, 1.1); }
+    else f.vx = toward(f.vx, 0, 0.8);
+  } else if (free && !f.ground) {
+    f.vx = toward(f.vx, inp.x * s.air, Math.abs(inp.x) > 0.2 ? 0.42 : 0.1);
+  } else if (f.state === 'stun') f.vx *= f.ground ? 0.9 : 0.985;
+  else if (f.ground && !(f.state === 'attack' && f.move.dash) && f.state !== 'roll') f.vx = toward(f.vx, 0, 0.45);
+
+  if (!f.ground) {
+    const fast = f.state === 'free' && inp.y < -0.6 && f.vy < 0 ? 1.45 : 1;
+    const g = f.state === 'stun' ? 23 : s.gravity;
+    f.vy = Math.max(f.vy - g * DT, f.state === 'attack' && f.move.drop ? -19 : -s.fall * fast);
+  }
+  f.x += f.vx * DT; f.y += f.vy * DT;
+
+  if (f.ground) {
+    const p = f.floor, off = p ? Math.abs(f.x - p.x) > p.half : Math.abs(f.x) > STAGE.half;
+    if (off) {
+      // Shields and rolls stop at the edge; everyone else walks off.
+      if (f.state === 'shield' || f.state === 'roll') f.x = p ? clamp(f.x, p.x - p.half, p.x + p.half) : clamp(f.x, -STAGE.half, STAGE.half);
+      else { f.ground = false; f.floor = null; }
+    }
+    if (p && f.state === 'free' && inp.y < -0.7 && f.prev.y >= -0.7) { f.ground = false; f.floor = null; f.dropping = 14; }
+  } else if (f.vy <= 0) {
+    if (wasY >= -0.01 && f.y <= 0 && Math.abs(f.x) <= STAGE.half) land(m, f, null, 0);
+    else if (!f.dropping) for (const p of STAGE.platforms) {
+      if (wasY >= p.y - 0.01 && f.y <= p.y && Math.abs(f.x - p.x) <= p.half) { land(m, f, p, p.y); break; }
+    }
+  }
+  if (f.dropping) f.dropping--;
+  // The terrace is solid stone all the way down.
+  if (!f.ground && f.y < -0.05 && Math.abs(f.x) < STAGE.half + 0.3) {
+    f.x = (Math.sign(f.x) || 1) * (STAGE.half + 0.3); f.vx = 0;
+  }
+  if (f.ledgeWait) f.ledgeWait--;
+  const edge = Math.sign(f.x) * STAGE.half;
+  const canGrab = f.state === 'free' || f.state === 'helpless' || (f.state === 'attack' && f.move.rise && f.vy < 6);
+  if (canGrab && !f.ground && !f.ledgeWait && f.vy < 6 && inp.y > -0.5 &&
+      Math.abs(f.x) > STAGE.half && Math.abs(f.x - edge) < 0.95 && f.y > -2.1 && f.y < -0.5 &&
+      !m.fighters.some(o => o.state === 'ledge' && Math.sign(o.x) === Math.sign(edge))) {
+    setState(f, 'ledge');
+    f.x = edge + Math.sign(edge) * 0.34; f.y = -1.75; f.vx = f.vy = 0; f.face = -Math.sign(edge);
+    f.jumps = 1; f.spun = false; f.invuln = 30; emit(m, 'ledge', f);
+  }
+}
+
+function land(m, f, platform, y) {
+  const speed = -f.vy;
+  f.y = y; f.jumps = 1; f.spun = false;
+  if (f.state === 'stun' && f.stun > 6 && speed > 9) { f.vy = speed * 0.45; f.vx *= 0.8; emit(m, 'land', f, { speed }); return; }
+  f.ground = true; f.floor = platform; f.vy = 0;
+  emit(m, 'land', f, { speed });
+  if (f.state === 'helpless' || (f.state === 'attack' && !f.move.drop && !f.move.dash && !f.move.shoot && !f.move.counter)) setState(f, 'landing');
+  if (f.state === 'dodge') setState(f, 'landing');
+}
+
+function lose(m, f) {
+  const killer = m.fighters.find(o => o.slot === f.lastHit);
+  if (killer) killer.kos++;
+  f.falls++; f.stocks--;
+  emit(m, 'ko', f, { x: clamp(f.x, -STAGE.blast.x, STAGE.blast.x), y: clamp(f.y, STAGE.blast.bottom, STAGE.blast.top) });
+  setState(f, 'gone');
+  Object.assign(f, { damage: 0, vx: 0, vy: 0, stun: 0, hitstop: 0, lastHit: null, shield: 100, ground: false, floor: null, spun: false, jumps: 1 });
+}
+
+function stepFighter(m, f, inp) {
+  for (const b of BUTTONS) {
+    if (inp[b] && !f.prev[b]) f.buffer[b] = BUFFER; else if (f.buffer[b]) f.buffer[b]--;
+  }
+  if (f.state === 'gone') {
+    if (f.stocks > 0 && ++f.t > 70) {
+      setState(f, 'respawn'); f.x = STAGE.spawns[f.slot] / 2; f.y = 4.2; f.face = f.x < 0 ? 1 : -1; emit(m, 'respawn', f);
+    }
+    return;
+  }
+  if (f.hitstop) { f.hitstop--; return; }
+  if (f.invuln) f.invuln--;
+  if (f.state !== 'shield') f.shield = Math.min(100, f.shield + 0.14);
+
+  switch (f.state) {
+    case 'respawn':
+      if (++f.t > 150 || (f.t > 25 && (inp.x || inp.y || inp.jump || inp.attack || inp.special))) { setState(f, 'free'); f.invuln = 100; }
+      else return;
+      break;
+    case 'free': f.t++; act(m, f, inp); break;
+    case 'attack': runMove(m, f, inp); break;
+    case 'landing': if (++f.t > 7) setState(f, 'free'); break;
+    case 'helpless': f.t++; break;
+    case 'stun': if (--f.stun <= 0) setState(f, 'free'); break;
+    case 'dazed': if (++f.t > 150) { setState(f, 'free'); f.shield = 50; } break;
+    case 'dodge': if (++f.t > 32) setState(f, 'free'); break;
+    case 'roll': f.t++; f.vx = f.t < 20 ? f.roll * 8 : 0; if (f.t > 27) setState(f, 'free'); break;
+    case 'shield':
+      f.t++; f.shield -= 0.28;
+      if (f.shield <= 0) { f.shield = 0; setState(f, 'dazed'); emit(m, 'break', f); }
+      else if (Math.abs(inp.x) > 0.6 && Math.abs(f.prev.x) <= 0.6) { setState(f, 'roll'); f.roll = Math.sign(inp.x); f.invuln = 19; }
+      else if (f.buffer.jump) { setState(f, 'free'); f.buffer.jump = 0; jump(m, f); }
+      else if (!inp.shield && f.t > 5) setState(f, 'free');
+      break;
+    case 'ledge': {
+      f.t++;
+      const inward = -Math.sign(f.x);
+      if (f.t > 8 && f.buffer.jump) { f.buffer.jump = 0; setState(f, 'free'); f.ledgeWait = 30; f.jumps = 2; jump(m, f); f.vx = inward * 2; }
+      else if (f.t > 8 && (inp.y > 0.5 || inp.x * inward > 0.5 || f.buffer.attack)) {
+        setState(f, 'landing'); f.x = inward * -1 * (STAGE.half - 0.5); f.y = 0; f.ground = true; f.floor = null; f.invuln = 12;
+      } else if (f.t > 8 && (inp.y < -0.5 || inp.x * inward < -0.5) || f.t > 240) { setState(f, 'free'); f.ledgeWait = 30; }
+      f.prev = { ...inp };
+      if (f.state === 'ledge') return;
+      break;
+    }
+  }
+  physics(m, f, inp);
+  const b = STAGE.blast;
+  if (Math.abs(f.x) > b.x || f.y < b.bottom || (f.y > b.top && f.state === 'stun')) lose(m, f);
+}
+
+export function step(m, inputs) {
+  m.events = [];
+  m.frame++;
+  m.fighters.forEach((f, i) => { const inp = inputs[i] || NO_INPUT; stepFighter(m, f, inp); f.prev = { ...inp }; });
+  // Standing fighters nudge apart instead of overlapping.
+  for (const a of m.fighters) for (const b of m.fighters) {
+    if (a.slot >= b.slot || !a.ground || !b.ground || a.floor !== b.floor) continue;
+    if (a.state === 'roll' || b.state === 'roll') continue;
+    const dx = b.x - a.x;
+    if (Math.abs(dx) < 0.6) { const push = 0.02 * (dx < 0 ? -1 : 1); a.x -= push; b.x += push; }
+  }
+  resolveHits(m);
+  stepShots(m);
+  if (!m.over) {
+    const left = m.fighters.filter(f => f.stocks > 0);
+    if (left.length <= 1) { m.over = true; m.winner = left[0] ? left[0].slot : null; m.events.push({ type: 'over' }); }
+  }
+  return m.events;
+}

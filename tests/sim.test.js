@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createMatch, step, launchSpeed, STAGE } from '../src/sim.js';
+import { createCpu } from '../src/cpu.js';
+import { FIGHTERS } from '../src/fighters.js';
+
+const seeded = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+const place = (f, x, y = 0) => Object.assign(f, { x, y, ground: y === 0, floor: null, vx: 0, vy: 0 });
+const duel = (a = 'john', b = 'thomas') => { const m = createMatch([{ kind: a }, { kind: b }]); place(m.fighters[0], -0.5); place(m.fighters[1], 0.5); m.fighters[0].face = 1; m.fighters[1].face = -1; return m; };
+const run = (m, n, a = {}, b = {}) => { const all = []; for (let i = 0; i < n; i++) all.push(...step(m, [typeof a === 'function' ? a(i) : a, typeof b === 'function' ? b(i) : b].map(v => ({ x: 0, y: 0, ...v })))); return all; };
+const tap = (keys) => i => i === 0 ? keys : {};
+
+test('a jab adds damage and a side attack sends a hurt rival further', () => {
+  const m = duel();
+  run(m, 30, tap({ attack: true }));
+  assert.equal(m.fighters[1].damage, 4);
+  const h = FIGHTERS.john.moves.side;
+  assert.ok(launchSpeed({ damage: 120, spec: FIGHTERS.thomas }, h) > launchSpeed({ damage: 0, spec: FIGHTERS.thomas }, h) * 2);
+});
+
+test('a side attack at centre stage knocks out late, not early', () => {
+  const koAt = damage => { const m = duel(); m.fighters[1].damage = damage; run(m, 200, tap({ x: 1, attack: true })); return m.fighters[1].falls; };
+  assert.equal(koAt(20), 0);
+  assert.equal(koAt(170), 1);
+});
+
+test('holding attack charges it', () => {
+  const quick = duel(), held = duel();
+  run(quick, 90, tap({ x: 1, attack: true }));
+  run(held, 90, i => i < 60 ? { x: i ? 0 : 1, attack: true } : {});
+  assert.ok(held.fighters[1].damage > quick.fighters[1].damage);
+});
+
+test('a shield blocks damage and breaks if held too long', () => {
+  const m = duel();
+  run(m, 10, {}, { shield: true });
+  run(m, 40, tap({ x: 1, attack: true }), { shield: true });
+  assert.equal(m.fighters[1].damage, 0);
+  assert.ok(run(m, 400, {}, { shield: true }).some(e => e.type === 'break'));
+});
+
+test('every fighter can get back from below the ledge with an up special', () => {
+  for (const kind of Object.keys(FIGHTERS)) {
+    const m = createMatch([{ kind }, { kind }]);
+    place(m.fighters[0], -STAGE.half - 2.2, -2.5); m.fighters[0].ground = false; m.fighters[0].jumps = 0;
+    run(m, 100, i => i === 0 ? { x: 1, y: 1, special: true } : { x: 1 });
+    assert.equal(m.fighters[0].falls, 0, kind);
+    assert.ok(m.fighters[0].y >= -1.8, kind + ' reached the ledge');
+  }
+});
+
+test('nobody passes through the terrace wall', () => {
+  const m = duel();
+  place(m.fighters[0], STAGE.half + 0.5, -3); m.fighters[0].ground = false; m.fighters[0].ledgeWait = 999;
+  for (let i = 0; i < 20; i++) { run(m, 1, { x: -1 }); if (m.fighters[0].state !== 'gone') assert.ok(m.fighters[0].x >= STAGE.half); }
+});
+
+test('the flung cap comes back and only one is out at a time', () => {
+  const m = duel('thomas', 'john'); place(m.fighters[1], 6);
+  run(m, 20, tap({ special: true }));
+  assert.equal(m.shots.length, 1);
+  run(m, 12); run(m, 2, tap({ special: true }));
+  assert.equal(m.shots.length, 1);
+  run(m, 150);
+  assert.equal(m.shots.length, 0);
+});
+
+test('the wayfarers counter turns a hit around', () => {
+  const m = duel('john', 'thomas');
+  run(m, 80, tap({ x: 1, attack: true }), tap({ y: -1, special: true }));
+  assert.equal(m.fighters[1].damage, 0);
+  assert.ok(m.fighters[0].damage > 0);
+});
+
+test('platforms can be dropped through', () => {
+  const m = createMatch([{ kind: 'john' }, { kind: 'thomas' }]);
+  assert.equal(m.fighters[0].y, 2.1);
+  run(m, 60, { y: -1 });
+  assert.equal(m.fighters[0].y, 0);
+});
+
+test('computer matches of two and four finish, and hits decide them', () => {
+  const lengths = [], wins = { john: 0, thomas: 0 };
+  for (let seed = 1; seed <= 24; seed++) {
+    const picks = seed % 4 === 0 ? ['john', 'thomas', 'john', 'thomas'] : seed % 2 ? ['john', 'thomas'] : ['thomas', 'john'];
+    const m = createMatch(picks.map(kind => ({ kind })));
+    const brains = picks.map((_, i) => createCpu('Medium', seeded(seed * 100 + i)));
+    while (!m.over && m.frame < 60 * 60 * 8) {
+      step(m, m.fighters.map((f, i) => brains[i](m, f)));
+      for (const f of m.fighters) assert.ok(Number.isFinite(f.x + f.y + f.vx + f.vy));
+    }
+    assert.ok(m.over, 'seed ' + seed + ' finished');
+    lengths.push(m.frame / 60);
+    if (m.winner !== null) wins[m.fighters[m.winner].kind]++;
+    assert.ok(m.fighters.reduce((n, f) => n + f.kos, 0) > 0);
+  }
+  console.log('match seconds', lengths.map(Math.round).join(' '), 'wins', wins);
+});
