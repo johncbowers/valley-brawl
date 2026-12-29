@@ -100,7 +100,9 @@ function runMove(m, f, inp) {
 
 function shoot(m, f, type) {
   const base = { owner: f.slot, type, x: f.x + f.face * 0.7, y: f.y + 1.35, t: 0, dir: f.face, struck: new Map() };
-  if (type === 'chalk') m.shots.push({ ...base, vx: f.face * 12, vy: 3.2, life: 75, dmg: 6, angle: 50, base: 4.5, growth: 3 });
+  if (type === 'eraser') m.shots.push({ ...base, vx: f.face * 11, vy: 3.8, life: 80, r: 0.25, dmg: 7, angle: 58, base: 5, growth: 4 });
+  // The sound wave starts strong and wide, then fades as it travels.
+  if (type === 'chord') m.shots.push({ ...base, vx: f.face * 10, vy: 0, y: f.y + 1, life: 34, r: 0.45, dmg: 7, angle: 32, base: 5.5, growth: 3.5 });
   if (type === 'cap') m.shots.push({ ...base, vx: f.face * 13, vy: 0, life: 150, dmg: 5, angle: 45, base: 4.5, growth: 2.5 });
 }
 
@@ -108,7 +110,8 @@ function stepShots(m) {
   for (const s of m.shots) {
     s.t++;
     const o = m.fighters[s.owner];
-    if (s.type === 'chalk') s.vy -= 11 * DT;
+    if (s.type === 'eraser') s.vy -= 13 * DT;
+    if (s.type === 'chord') { s.r = Math.min(0.85, s.r + 0.02); s.dmg = 7 - s.t * 0.1; }
     if (s.type === 'cap') {
       if (s.t < 30) s.vx *= 0.955;
       else {
@@ -118,17 +121,26 @@ function stepShots(m) {
         if (d < 0.6 || o.state === 'gone' || o.state === 'respawn') s.life = 0;
       }
     }
+    const wasY = s.y;
     s.x += s.vx * DT; s.y += s.vy * DT;
-    if (s.type === 'chalk' && s.y < 0.05 && Math.abs(s.x) < STAGE.half) { s.life = 0; emit(m, 'poof', s); }
+    if (s.type === 'eraser') {
+      const floor = [{ x: 0, y: 0, half: STAGE.half }, ...STAGE.platforms].some(p => wasY >= p.y && s.y <= p.y + 0.05 && Math.abs(s.x - p.x) <= p.half);
+      if (floor || m.fighters.some(f => f.slot !== s.owner && touches(f, s.x, s.y, s.r))) { dust(m, o, s); continue; }
+    }
     if (s.t >= s.life) continue;
     for (const f of m.fighters) {
-      if (f.slot === s.owner || s.struck.has(f.slot) || !touches(f, s.x, s.y, 0.25)) continue;
+      if (f.slot === s.owner || s.struck.has(f.slot) || !touches(f, s.x, s.y, s.r || 0.25)) continue;
       s.struck.set(f.slot, s.t);
       strike(m, o, f, s, Math.sign(s.vx) || s.dir, 1, s);
-      if (s.type === 'chalk') s.life = 0;
     }
   }
   m.shots = m.shots.filter(s => s.t < s.life && Math.abs(s.x) < STAGE.blast.x && s.y > STAGE.blast.bottom);
+}
+
+// The eraser bursts: everyone in the chalk cloud is hit and thrown away from its middle.
+function dust(m, owner, s) {
+  s.life = 0; m.events.push({ type: 'dust', slot: s.owner, x: s.x, y: s.y });
+  for (const f of m.fighters) if (f.slot !== s.owner && touches(f, s.x, s.y, 1.15)) strike(m, owner, f, s, Math.sign(f.x - s.x) || s.dir, 1, s);
 }
 
 function touches(f, x, y, r) {

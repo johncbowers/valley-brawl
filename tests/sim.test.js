@@ -57,12 +57,29 @@ test('nobody passes through the terrace wall', () => {
 
 test('the flung cap comes back and only one is out at a time', () => {
   const m = duel('thomas', 'john'); place(m.fighters[1], 6);
-  run(m, 20, tap({ special: true }));
+  run(m, 20, tap({ x: 1, special: true }));
   assert.equal(m.shots.length, 1);
-  run(m, 12); run(m, 2, tap({ special: true }));
+  run(m, 12); run(m, 2, tap({ x: 1, special: true }));
   assert.equal(m.shots.length, 1);
   run(m, 150);
   assert.equal(m.shots.length, 0);
+});
+
+test('an eraser bursts and its chalk cloud reaches a rival it never touched', () => {
+  const m = duel('john', 'thomas'); let hitAt = null; place(m.fighters[1], 6);
+  for (let i = 0; i < 90; i++) { const e = run(m, 1, i ? {} : { special: true }).find(v => v.type === 'dust'); if (e) hitAt = e.x; }
+  assert.ok(hitAt > 2, 'burst on the ground');
+  const n = duel('john', 'thomas'); place(n.fighters[0], -5); place(n.fighters[1], -5 + (hitAt + 0.5) + 1.1);
+  run(n, 90, tap({ special: true })); assert.ok(n.fighters[1].damage > 0);
+});
+
+test('a power chord hits at range and weakens with distance', () => {
+  const at = d => { const m = duel('thomas', 'john'); place(m.fighters[0], -4); place(m.fighters[1], -4 + d); run(m, 80, tap({ special: true })); return m.fighters[1].damage; };
+  assert.ok(at(2) > at(5) && at(5) > 0); assert.equal(at(9.5), 0);
+});
+
+test('everyone gets exactly one extra jump in the air', () => {
+  for (const kind of Object.keys(FIGHTERS)) { const m = duel(kind, kind); let jumps = 0; for (let i = 0; i < 40; i++) jumps += run(m, 1, { jump: i % 10 === 0 }).filter(e => e.type === 'jump' && e.slot === 0).length; assert.equal(jumps, 2); }
 });
 
 test('the wayfarers counter turns a hit around', () => {
