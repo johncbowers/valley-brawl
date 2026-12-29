@@ -23,7 +23,7 @@ export const FIGHTERS = {
     },
   },
   thomas: {
-    name: 'Thomas', title: 'All Black Everything', weight: 98, run: 7.5, air: 6.4, jump: 12.2, gravity: 31, fall: 15,
+    name: 'Thomas', title: 'All Black Everything', weight: 100, run: 7.5, air: 6.4, jump: 12.2, gravity: 31, fall: 15,
     specials: ['Power Chord', 'Flung Cap', 'Hill Climb', 'Over the Wayfarers'],
     moves: {
       jab: hit(3, 3, 8, 3, 60, 4, 2.2, [[0.72, 1.2, 0.36]]),

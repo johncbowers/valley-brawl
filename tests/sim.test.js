@@ -56,7 +56,7 @@ test('nobody passes through the terrace wall', () => {
 });
 
 test('the flung cap comes back and only one is out at a time', () => {
-  const m = duel('thomas', 'john'); place(m.fighters[1], 6);
+  const m = duel('thomas', 'john'); place(m.fighters[1], 5);
   run(m, 20, tap({ x: 1, special: true }));
   assert.equal(m.shots.length, 1);
   run(m, 12); run(m, 2, tap({ x: 1, special: true }));
@@ -66,15 +66,15 @@ test('the flung cap comes back and only one is out at a time', () => {
 });
 
 test('an eraser bursts and its chalk cloud reaches a rival it never touched', () => {
-  const m = duel('john', 'thomas'); let hitAt = null; place(m.fighters[1], 6);
+  const m = duel('john', 'thomas'); let hitAt = null; place(m.fighters[0], -4); place(m.fighters[1], 5);
   for (let i = 0; i < 90; i++) { const e = run(m, 1, i ? {} : { special: true }).find(v => v.type === 'dust'); if (e) hitAt = e.x; }
-  assert.ok(hitAt > 2, 'burst on the ground');
-  const n = duel('john', 'thomas'); place(n.fighters[0], -5); place(n.fighters[1], -5 + (hitAt + 0.5) + 1.1);
+  assert.ok(hitAt > -2 && hitAt < 5, 'burst on the ground');
+  const n = duel('john', 'thomas'); place(n.fighters[0], -4); place(n.fighters[1], hitAt + 1.1);
   run(n, 90, tap({ special: true })); assert.ok(n.fighters[1].damage > 0);
 });
 
 test('a power chord hits at range and weakens with distance', () => {
-  const at = d => { const m = duel('thomas', 'john'); place(m.fighters[0], -4); place(m.fighters[1], -4 + d); run(m, 80, tap({ special: true })); return m.fighters[1].damage; };
+  const at = d => { const m = duel('thomas', 'john'); place(m.fighters[0], -4.8); place(m.fighters[1], -4.8 + d); run(m, 80, tap({ special: true })); return m.fighters[1].damage; };
   assert.ok(at(2) > at(5) && at(5) > 0); assert.equal(at(9.5), 0);
 });
 
@@ -91,9 +91,19 @@ test('the wayfarers counter turns a hit around', () => {
 
 test('platforms can be dropped through', () => {
   const m = createMatch([{ kind: 'john' }, { kind: 'thomas' }]);
-  assert.equal(m.fighters[0].y, 2.1);
+  assert.equal(m.fighters[0].y, STAGE.layouts[0][0][1]);
   run(m, 60, { y: -1 });
   assert.equal(m.fighters[0].y, 0);
+});
+
+test('balconies carry a standing fighter, and the bell rings before they rearrange', () => {
+  const m = createMatch([{ kind: 'john' }, { kind: 'thomas' }]), f = m.fighters[0]; let bell = 0, far = 0;
+  for (let i = 0; i < 1300; i++) {
+    if (run(m, 1).some(e => e.type === 'bell')) bell = m.frame;
+    assert.equal(f.y, m.platforms[0].y); assert.ok(f.ground && Math.abs(f.x - m.platforms[0].x) < 0.05);
+    if (!far && Math.abs(f.x + 3.1) > 0.5) far = m.frame;
+  }
+  assert.ok(bell && far > bell);
 });
 
 test('computer matches of two and four finish, and hits decide them', () => {

@@ -1,6 +1,6 @@
 import { createMatch, step, DT } from './sim.js';
 import { FIGHTERS } from './fighters.js';
-import { LOOKS } from './body.js';
+import { TAGS } from './sprites.js';
 import { createCpu } from './cpu.js';
 import { createView } from './view.js';
 import { listen, read, pads } from './input.js';
@@ -15,23 +15,22 @@ let view, match, brains, picks, clock = 0, left = 0, finish = 0, wonAt = 0, slow
 const chosen = () => slots.map((s, i) => ({ ...s, slot: i })).filter(s => s.by !== 'off').map((s, i, all) => ({ ...s, look: all.slice(0, i).filter(o => o.kind === s.kind).length }));
 const label = p => p.by === 'cpu' ? 'CPU' : 'P' + (p.slot + 1);
 const face = p => faces[p.kind + p.look] ||= view.portrait(p.kind, p.look);
-const tagColor = p => LOOKS[p.kind][p.look].tag;
+const tagColor = p => TAGS[p.kind][p.look];
 
 function drawSlots() {
   const on = chosen(), padList = pads();
   $('slots').replaceChildren(...slots.map((s, i) => {
     const el = document.createElement('div'), p = on.find(o => o.slot === i); el.className = 'slot' + (p ? '' : ' off');
-    const options = [['keys1', 'Keyboard, left'], ['keys2', 'Keyboard, right'], ...padList.map(g => ['pad' + g.index, 'Gamepad ' + (g.index + 1)]), ['cpu', 'Computer'], ['off', 'Empty']];
+    const options = [['keys1', 'Left keys'], ['keys2', 'Right keys'], ...padList.map(g => ['pad' + g.index, 'Gamepad ' + (g.index + 1)]), ['cpu', 'Computer'], ['off', 'Empty']];
     const pick = document.createElement('select'); pick.setAttribute('aria-label', 'Who plays slot ' + (i + 1));
     for (const [v, t] of options) pick.add(new Option(t, v, false, v === s.by));
     pick.onchange = () => { for (const o of slots) if (o !== s && o.by === pick.value && !['cpu', 'off'].includes(pick.value)) o.by = 'cpu'; s.by = pick.value; refresh(); };
     if (p) {
       el.style.setProperty('--tag', tagColor(p));
-      const img = new Image(); img.src = face(p); img.alt = '';
-      const name = document.createElement('b'), sub = document.createElement('small'), row = document.createElement('div'), swap = document.createElement('button');
-      name.textContent = FIGHTERS[s.kind].name; sub.textContent = FIGHTERS[s.kind].title; swap.textContent = 'Swap'; swap.className = 'quiet'; swap.setAttribute('aria-label', 'Swap fighter in slot ' + (i + 1)); row.className = 'row';
+      const name = document.createElement('b'), row = document.createElement('div'), swap = document.createElement('button');
+      name.textContent = FIGHTERS[s.kind].name; swap.textContent = 'Swap'; swap.className = 'quiet'; swap.setAttribute('aria-label', 'Swap fighter in slot ' + (i + 1)); row.className = 'row';
       swap.onclick = () => { s.kind = KINDS[(KINDS.indexOf(s.kind) + 1) % KINDS.length]; play({ type: 'click' }); refresh(); };
-      row.append(pick, swap); el.append(img, name, sub, row);
+      row.append(name, swap); el.append(row, pick);
     } else el.append(pick);
     return el;
   }));
@@ -50,7 +49,7 @@ function startMatch() {
   cards = picks.map(p => {
     const el = document.createElement('div'); el.className = 'card'; el.style.setProperty('--tag', tagColor(p));
     el.innerHTML = '<img alt=""><div><div class="pct"></div><div class="who"><span></span><div class="lives"></div></div></div>';
-    el.querySelector('img').src = face(p); el.querySelector('span').textContent = FIGHTERS[p.kind].name + ' ' + label(p); $('hud').append(el); return { el, pct: el.querySelector('.pct'), lives: el.querySelector('.lives'), shown: -1, stocks: -1 };
+    el.querySelector('img').src = face(p); el.querySelector('span').textContent = FIGHTERS[p.kind].name; $('hud').append(el); return { el, pct: el.querySelector('.pct'), lives: el.querySelector('.lives'), shown: -1, stocks: -1 };
   });
   tags = picks.map(p => { const el = document.createElement('div'); el.className = 'tag'; el.textContent = label(p); el.style.setProperty('--tag', tagColor(p)); $('tags').append(el); return el; });
   go('fight');
@@ -59,16 +58,16 @@ function startMatch() {
 function hud() {
   match.fighters.forEach((f, i) => {
     const c = cards[i], d = Math.round(f.damage);
-    if (d !== c.shown) { if (d > c.shown && c.shown >= 0) { c.el.classList.remove('hurt'); void c.el.offsetWidth; c.el.classList.add('hurt'); } c.shown = d; c.pct.innerHTML = d + '<i>%</i>'; const k = Math.min(1, d / 150); c.pct.style.color = `rgb(255,${Math.round(250 - k * 170)},${Math.round(245 - k * 200)})`; }
+    if (d !== c.shown) { if (d > c.shown && c.shown >= 0) { c.el.classList.remove('hurt'); void c.el.offsetWidth; c.el.classList.add('hurt'); } c.shown = d; c.pct.innerHTML = d + '<i>%</i>'; const k = Math.min(1, d / 150); c.pct.style.color = `${k < 0.25 ? '#f8f8f8' : k < 0.5 ? '#f8e070' : k < 0.8 ? '#f89830' : '#f85038'}`; }
     if (f.stocks !== c.stocks) { c.stocks = f.stocks; c.lives.innerHTML = '<i></i>'.repeat(Math.max(0, f.stocks)); c.el.classList.toggle('out', f.stocks <= 0); }
-    const [x, y] = view.project(f.x, f.y + 2.12); tags[i].style.display = f.state === 'gone' ? 'none' : ''; tags[i].style.left = Math.max(30, Math.min(innerWidth - 30, x)) + 'px'; tags[i].style.top = Math.max(34, Math.min(innerHeight - 130, y)) + 'px';
+    const [x, y] = view.project(f.x, f.y + 2.42), out = x < 0 || x > view.W || y < 0 || y > view.H; tags[i].style.display = f.state === 'gone' || out ? 'none' : ''; tags[i].style.left = `calc(${x}*var(--u))`; tags[i].style.top = `calc(${Math.max(16, y)}*var(--u))`;
   });
 }
 
 function results() {
   go('results'); wonAt = 0; play({ type: 'win' });
   const w = match.winner === null ? null : picks[match.winner]; $('winner').textContent = w ? FIGHTERS[w.kind].name + ' wins' : 'Draw';
-  $('table').innerHTML = '<tr><th></th><th>Knockouts</th><th>Falls</th><th>Damage dealt</th></tr>' + match.fighters.map((f, i) => `<tr><td>${FIGHTERS[f.kind].name} ${label(picks[i])}</td><td>${f.kos}</td><td>${f.falls}</td><td>${Math.round(f.dealt)}%</td></tr>`).join('');
+  $('table').innerHTML = '<tr><th></th><th>KOs</th><th>Falls</th><th>Damage</th></tr>' + match.fighters.map((f, i) => `<tr><td>${FIGHTERS[f.kind].name} ${label(picks[i])}</td><td>${f.kos}</td><td>${f.falls}</td><td>${Math.round(f.dealt)}%</td></tr>`).join('');
   $('again').focus();
 }
 
@@ -103,13 +102,16 @@ function frame(now) {
 }
 
 $('fight').onclick = $('again').onclick = startMatch; $('change').onclick = $('quit').onclick = openMenu; $('resume').onclick = pause;
-$('how').onclick = () => $('controls').showModal(); $('close').onclick = () => $('controls').close();
+$('how').onclick = () => { $('controls').hidden = false; $('close').focus(); }; $('close').onclick = () => { $('controls').hidden = true; $('how').focus(); };
 $('mute').onclick = () => { $('mute').textContent = 'Sound: ' + (toggleMute() ? 'off' : 'on'); };
-$('moves').innerHTML = KINDS.map(k => `<div><b>${FIGHTERS[k].name}</b>` + ['Special', 'Side', 'Up', 'Down'].map((d, i) => `<div>${d}: ${FIGHTERS[k].specials[i]}</div>`).join('') + '</div>').join('');
-addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && !$('controls').open) pause(); });
+$('moves').innerHTML = KINDS.map(k => `<div><b>${FIGHTERS[k].name}'s specials</b>` + ['Special: ', 'Side: ', 'Up: ', 'Down: '].map((d, i) => `<div>${d}${FIGHTERS[k].specials[i]}</div>`).join('') + '</div>').join('');
+addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat) return; if (!$('controls').hidden) $('close').click(); else pause(); });
 addEventListener('pointerdown', wake); addEventListener('blur', () => { if (state() === 'fight') pause(); });
 listen();
-// Let the loading line paint before the heavy work of building models and textures.
+// Scale by a whole number of the display's own pixels, so every game pixel is the same size.
+const fit = () => { const d = devicePixelRatio || 1, n = Math.max(1, Math.floor(Math.min(innerWidth * d / 576, innerHeight * d / 324))); document.documentElement.style.setProperty('--u', n / d + 'px'); };
+addEventListener('resize', fit); fit();
+// Let the loading line paint before the heavy work of drawing the stage.
 requestAnimationFrame(() => setTimeout(() => {
   view = createView($('game')); openMenu();
   window.brawl = { view, get match() { return match; }, tickFight, hud };

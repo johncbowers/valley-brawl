@@ -6,41 +6,37 @@
 <style>/*STYLE*/</style>
 </head>
 <body data-state="loading">
+<div id="screen">
 <canvas id="game" aria-label="Valley Brawlers fight"></canvas>
-<div id="loading">Lighting the Quad</div>
-
+<div id="loading">Drawing the Quad</div>
 <main id="menu">
   <h1>Valley Brawlers</h1>
-  <div id="slots"></div>
-  <div id="start-row">
-    <label>Lives <select id="stocks"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-    <label>Computer <select id="level"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label>
+  <div id="options">
     <button id="fight">Fight</button>
+    <label>Lives <select id="stocks"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+    <label>CPU <select id="level"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label>
     <button id="how" class="quiet">Controls</button>
   </div>
+  <div id="slots"></div>
 </main>
-
 <div id="hud"></div><div id="tags"></div><div id="call" role="status"></div>
-
-<section id="pause" class="sheet"><h2>Paused</h2><button id="resume">Resume</button><button id="quit" class="quiet">Leave fight</button><button id="mute" class="quiet">Sound: on</button></section>
+<section id="pause"><h2>Paused</h2><button id="resume">Resume</button><button id="mute" class="quiet">Sound: on</button><button id="quit" class="quiet">Leave fight</button></section>
 <section id="results"><h2 id="winner"></h2><table id="table"></table><button id="again">Rematch</button><button id="change" class="quiet">Change fighters</button></section>
-
-<dialog id="controls">
-  <h2>Controls</h2>
+<section id="controls" role="dialog" aria-label="Controls" hidden>
   <table>
-    <tr><th></th><th>Left side of keyboard</th><th>Right side of keyboard</th><th>Gamepad</th></tr>
-    <tr><th>Move, aim</th><td>W A S D</td><td>Arrow keys</td><td>Stick or D-pad</td></tr>
-    <tr><th>Jump (again in the air)</th><td>Space</td><td>Right Shift, M or Num 0</td><td>X or Y</td></tr>
-    <tr><th>Attack</th><td>F</td><td>, or Num 1</td><td>A</td></tr>
-    <tr><th>Special</th><td>G</td><td>. or Num 2</td><td>B</td></tr>
-    <tr><th>Shield</th><td>H</td><td>/ or Num 3</td><td>Any shoulder button</td></tr>
-    <tr><th>Pause</th><td colspan="2">Esc</td><td>Start</td></tr>
+    <tr><th>Controls</th><th>Left keys</th><th>Right keys</th><th>Gamepad</th></tr>
+    <tr><th>Move, aim</th><td>WASD</td><td>Arrows</td><td>Stick</td></tr>
+    <tr><th>Jump, twice</th><td>Space</td><td>M or R Shift</td><td>X or Y</td></tr>
+    <tr><th>Attack</th><td>F</td><td>, (comma)</td><td>A</td></tr>
+    <tr><th>Special</th><td>G</td><td>. (period)</td><td>B</td></tr>
+    <tr><th>Shield</th><td>H</td><td>/ (slash)</td><td>Shoulder</td></tr>
+    <tr><th>Pause</th><td>Esc</td><td>Esc</td><td>Start</td></tr>
   </table>
-  <p>Hold a direction with Attack or Special for a different move. Hold Attack on the ground to charge it. Shield plus a direction rolls. In the air, Shield dodges.</p>
-  <p>Knocked off? Jump again, then hold up and press Special to get back to the edge.</p>
+  <p>Add a direction to Attack or Special for a new move. Hold Attack to charge. Knocked off? Jump, then Up + Special.</p>
   <div id="moves"></div>
   <button id="close">Close</button>
-</dialog>
+</section>
+</div>
 <!--LICENSES-->
 <script>/*SCRIPT*/</script>
 </body>

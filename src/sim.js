@@ -3,11 +3,19 @@ import { FIGHTERS } from './fighters.js';
 
 export const DT = 1 / 60;
 export const STAGE = {
-  half: 6.4,
-  platforms: [{ x: -3.3, y: 2.1, half: 1.4 }, { x: 3.3, y: 2.1, half: 1.4 }],
-  spawns: [-3.3, 3.3, -1.1, 1.1],
-  blast: { x: 14, top: 10.5, bottom: -7 },
+  half: 5.1,
+  spawns: [-3.1, 3.1, -1.1, 1.1],
+  blast: { x: 11, top: 9.2, bottom: -5 },
+  // Where the two hanging balconies go. The bell rings, then they travel to the next arrangement.
+  balcony: 1.05, hold: 17 * 60, warn: 90, travel: 200,
+  layouts: [[[-3.1, 2.2], [3.1, 2.2]], [[-1.5, 2.1], [1.5, 3.7]], [[-5.5, 1.3], [5.5, 1.3]], [[1.5, 3.7], [-1.5, 2.1]]],
 };
+const ease = t => t * t * (3 - 2 * t);
+export function platformsAt(frame) {
+  const span = STAGE.hold + STAGE.travel, n = Math.floor(frame / span), t = ease(Math.max(0, frame % span - STAGE.hold) / STAGE.travel);
+  const from = STAGE.layouts[n % STAGE.layouts.length], to = STAGE.layouts[(n + 1) % STAGE.layouts.length];
+  return from.map((a, i) => { const b = to[i], s = Math.sin(frame / 150) * (i ? 1 : -1); return { x: a[0] + (b[0] - a[0]) * t + s * 0.3, y: a[1] + (b[1] - a[1]) * t + s * 0.16, half: STAGE.balcony }; });
+}
 export const NO_INPUT = Object.freeze({ x: 0, y: 0, jump: false, attack: false, special: false, shield: false });
 const BUTTONS = ['jump', 'attack', 'special', 'shield'];
 const BUFFER = 6;
@@ -15,12 +23,14 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const toward = (v, target, step) => v < target ? Math.min(target, v + step) : Math.max(target, v - step);
 
 export function createMatch(picks, { stocks = 3 } = {}) {
+  const platforms = platformsAt(0).map(p => ({ ...p, wasX: p.x, wasY: p.y }));
   return {
+    platforms,
     frame: 0, over: false, winner: null, shots: [], events: [],
     fighters: picks.map((pick, i) => ({
       slot: i, kind: pick.kind, spec: FIGHTERS[pick.kind],
-      x: STAGE.spawns[i], y: i < 2 ? STAGE.platforms[i].y : 0, vx: 0, vy: 0, face: STAGE.spawns[i] < 0 ? 1 : -1,
-      ground: true, floor: i < 2 ? STAGE.platforms[i] : null, jumps: 1, damage: 0, stocks, state: 'free', t: 0, move: null, moveId: null, charge: 0,
+      x: STAGE.spawns[i], y: i < 2 ? platforms[i].y : 0, vx: 0, vy: 0, face: STAGE.spawns[i] < 0 ? 1 : -1,
+      ground: true, floor: i < 2 ? platforms[i] : null, jumps: 1, damage: 0, stocks, state: 'free', t: 0, move: null, moveId: null, charge: 0,
       struck: new Map(), hitstop: 0, stun: 0, invuln: 0, shield: 100, dropping: 0, ledgeWait: 0, spun: false,
       prev: { ...NO_INPUT }, buffer: { jump: 0, attack: 0, special: 0, shield: 0 }, lastHit: null, kos: 0, falls: 0, dealt: 0,
     })),
@@ -83,7 +93,7 @@ function runMove(m, f, inp) {
   f.t++;
   const active = f.t > v.startup && f.t <= v.startup + v.active;
   if (f.t === v.startup + 1) {
-    emit(m, v.shoot ? 'throw' : 'swing', f, { move: f.moveId });
+    emit(m, v.shoot ? 'throw' : 'swing', f, { move: f.moveId, chord: v.shoot === 'chord' });
     if (v.rise) { f.vy = v.rise; f.vx = inp.x * 4.5; f.ground = false; f.floor = null; }
     if (v.shoot) shoot(m, f, v.shoot);
   }
@@ -124,7 +134,7 @@ function stepShots(m) {
     const wasY = s.y;
     s.x += s.vx * DT; s.y += s.vy * DT;
     if (s.type === 'eraser') {
-      const floor = [{ x: 0, y: 0, half: STAGE.half }, ...STAGE.platforms].some(p => wasY >= p.y && s.y <= p.y + 0.05 && Math.abs(s.x - p.x) <= p.half);
+      const floor = [{ x: 0, y: 0, half: STAGE.half }, ...m.platforms].some(p => wasY >= p.y && s.y <= p.y + 0.05 && Math.abs(s.x - p.x) <= p.half);
       if (floor || m.fighters.some(f => f.slot !== s.owner && touches(f, s.x, s.y, s.r))) { dust(m, o, s); continue; }
     }
     if (s.t >= s.life) continue;
@@ -237,8 +247,8 @@ function physics(m, f, inp) {
     if (p && f.state === 'free' && inp.y < -0.7 && f.prev.y >= -0.7) { f.ground = false; f.floor = null; f.dropping = 14; }
   } else if (f.vy <= 0) {
     if (wasY >= -0.01 && f.y <= 0 && Math.abs(f.x) <= STAGE.half) land(m, f, null, 0);
-    else if (!f.dropping) for (const p of STAGE.platforms) {
-      if (wasY >= p.y - 0.01 && f.y <= p.y && Math.abs(f.x - p.x) <= p.half) { land(m, f, p, p.y); break; }
+    else if (!f.dropping) for (const p of m.platforms) {
+      if (wasY >= p.wasY - 0.01 && f.y <= p.y && Math.abs(f.x - p.x) <= p.half) { land(m, f, p, p.y); break; }
     }
   }
   if (f.dropping) f.dropping--;
@@ -331,6 +341,11 @@ function stepFighter(m, f, inp) {
 export function step(m, inputs) {
   m.events = [];
   m.frame++;
+  if (m.frame % (STAGE.hold + STAGE.travel) === STAGE.hold - STAGE.warn) m.events.push({ type: 'bell' });
+  platformsAt(m.frame).forEach((now, i) => {
+    const p = m.platforms[i]; p.wasX = p.x; p.wasY = p.y; p.x = now.x; p.y = now.y;
+    for (const f of m.fighters) if (f.ground && f.floor === p) { f.x += p.x - p.wasX; f.y = p.y; }
+  });
   m.fighters.forEach((f, i) => { const inp = inputs[i] || NO_INPUT; stepFighter(m, f, inp); f.prev = { ...inp }; });
   // Standing fighters nudge apart instead of overlapping.
   for (const a of m.fighters) for (const b of m.fighters) {

@@ -14,10 +14,12 @@ export function play(e) {
   switch (e.type) {
     case 'hit': { const p = Math.min(1, e.power / 18); noise(0.5 + p * 0.5, 0.08 + p * 0.12, 1800 - p * 900, 'lowpass', 1, 200); tone(0.5 + p * 0.6, 0.12 + p * 0.22, 190 - p * 60, 42); if (p > 0.7) noise(0.35, 0.4, 3000, 'highpass', 1, 700); break; }
     case 'swing': noise(0.16, 0.13, 700, 'bandpass', 1.4, 2200); break;
-    case 'throw': noise(0.2, 0.2, 1200, 'bandpass', 2, 3200); break;
+    case 'throw': if (e.chord) { for (const f of [110, 165, 220, 277]) { tone(0.2, 0.7, f, f * 0.99, 'sawtooth'); tone(0.12, 0.6, f * 1.005, f, 'square'); } break; } noise(0.2, 0.2, 1200, 'bandpass', 2, 3200); break;
     case 'jump': tone(0.1, 0.12, 210, 420, 'triangle'); break;
     case 'land': if (e.speed > 5) noise(0.16, 0.09, 420, 'lowpass', 1, 120); break;
     case 'block': tone(0.25, 0.12, 700, 420, 'triangle'); noise(0.2, 0.06, 2600); break;
+    case 'dust': noise(0.7, 0.35, 900, 'lowpass', 1, 120); tone(0.4, 0.2, 140, 50); break;
+    case 'bell': for (const f of [330, 660, 990, 1386]) tone(0.16, 1.8, f, f * 0.998); break;
     case 'break': noise(0.6, 0.5, 5000, 'highpass', 1, 1200); tone(0.4, 0.5, 900, 90, 'sawtooth'); break;
     case 'slam': noise(0.6, 0.22, 500, 'lowpass', 1, 80); tone(0.6, 0.28, 120, 38); break;
     case 'counter': tone(0.3, 0.5, 1320, 1310, 'sine'); tone(0.2, 0.5, 1980, 1970, 'sine'); break;
