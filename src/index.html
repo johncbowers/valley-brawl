@@ -8,32 +8,52 @@
 <body data-state="loading">
 <div id="screen">
 <canvas id="game" aria-label="Valley Brawlers fight"></canvas>
-<div id="loading">Drawing the Quad</div>
+<div id="loading">Loading Valley Brawlers</div>
 <main id="menu">
-  <h1>Valley Brawlers</h1>
-  <div id="options">
-    <button id="fight">Fight</button>
+  <header>
+    <h1>Valley Brawlers</h1>
     <label>Lives <select id="stocks"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-    <label>CPU <select id="level"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label>
     <button id="how" class="quiet">Controls</button>
-  </div>
+  </header>
+  <section id="profile" aria-live="polite">
+    <img id="portrait" alt="">
+    <div id="fighterName"></div><div id="fighterTitle"></div>
+  </section>
+  <section id="roster">
+    <h2><span id="owner"></span> Choose fighter</h2>
+    <div id="grid" aria-label="Fighters"></div>
+    <div id="plan"></div>
+  </section>
+  <aside>
+    <button id="arena"><img id="location" alt=""><b id="locationName"></b><span>R &nbsp; Change</span></button>
+    <div id="seatHelp"><span>1-4</span> Edit slot<br><span>F</span> Next slot</div>
+  </aside>
   <div id="slots"></div>
+  <footer><span id="legend"><em>WASD</em> or <em>Arrows</em> to choose</span><button id="fight">Fight</button></footer>
+  <section id="stages" class="modal" role="dialog" aria-label="Arena select" hidden>
+    <h2>Choose arena</h2>
+    <div id="arenas"></div>
+    <div id="stageTip" aria-live="polite"></div>
+    <footer><button id="back" class="quiet">Esc &nbsp; Back</button><button id="confirm">Enter &nbsp; Select</button></footer>
+  </section>
 </main>
 <div id="hud"></div><div id="tags"></div><div id="call" role="status"></div>
-<section id="pause"><h2>Paused</h2><button id="resume">Resume</button><button id="mute" class="quiet">Sound: on</button><button id="quit" class="quiet">Leave fight</button></section>
+<div id="warning" role="status" hidden>Blacks Run rising! Jump or crouch</div>
+<section id="pause"><h2>Paused</h2><div id="pauseArena"></div><div id="unplugged" role="status" hidden></div><button id="resume">Resume</button><button id="mute" class="quiet">Sound: on</button><button id="quit" class="quiet">Leave fight</button></section>
 <section id="results"><h2 id="winner"></h2><table id="table"></table><button id="again">Rematch</button><button id="change" class="quiet">Change fighters</button></section>
-<section id="controls" role="dialog" aria-label="Controls" hidden>
+<section id="controls" class="modal" role="dialog" aria-label="Controls" hidden>
   <table>
-    <tr><th>Controls</th><th>Left keys</th><th>Right keys</th><th>Gamepad</th></tr>
-    <tr><th>Move, aim</th><td>WASD</td><td>Arrows</td><td>Stick</td></tr>
-    <tr><th>Jump, twice</th><td>Space</td><td>M or R Shift</td><td>X or Y</td></tr>
-    <tr><th>Attack</th><td>F</td><td>, (comma)</td><td>A</td></tr>
-    <tr><th>Special</th><td>G</td><td>. (period)</td><td>B</td></tr>
+    <tr><th>Controls</th><th>Left keys</th><th>Right keys</th><th>Pad position</th></tr>
+    <tr><th>Move, aim</th><td>WASD</td><td>Arrows</td><td>Stick / D-pad</td></tr>
+    <tr><th>Jump, twice</th><td>Space</td><td>M or R Shift</td><td>Left / Top</td></tr>
+    <tr><th>Attack</th><td>F</td><td>, (comma)</td><td>Bottom</td></tr>
+    <tr><th>Special</th><td>G</td><td>. (period)</td><td>Right</td></tr>
     <tr><th>Shield</th><td>H</td><td>/ (slash)</td><td>Shoulder</td></tr>
-    <tr><th>Pause</th><td>Esc</td><td>Esc</td><td>Start</td></tr>
+    <tr><th>Pause</th><td>Esc</td><td>Esc</td><td>Start / +</td></tr>
   </table>
   <p>Add a direction to Attack or Special for a new move. Hold Attack to charge. Knocked off? Jump, then Up + Special.</p>
   <div id="moves"></div>
+  <div id="padstatus"></div>
   <button id="close">Close</button>
 </section>
 </div>

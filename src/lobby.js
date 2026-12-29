@@ -1,0 +1,319 @@
+import { ARENAS } from './arenas.js';
+import { FIGHTERS } from './fighters.js';
+import { LEVELS } from './cpu.js';
+import { TAGS } from './sprites.js';
+import { pads, read } from './input.js';
+import { play, wake } from './sound.js';
+
+const $ = id => document.getElementById(id);
+const kinds = Object.keys(FIGHTERS), arenas = Object.keys(ARENAS);
+const tips = {
+  john: 'Block their landing with an eraser. Roll in behind it.',
+  thomas: 'Toss the cap, then move to steer its return through a rival.',
+  chris: 'Follow a smoke ring with Coney Rush. Drop on rivals from above.',
+  will: 'Toss Sloth Baby at range. Use the camera flash up close.',
+  maddy: 'Tag them with the beam, then close the gap with Cone Zone.',
+};
+import { tagColor, label } from './seats.js';
+const sound = () => play({type:'click'});
+const gridStep = (i,dx,dy) => ((Math.floor(i/3)+dy+2)%2)*3 + ((i%3+dx+3)%3);
+const directions = {
+  KeyW:[0,-1], KeyS:[0,1], KeyA:[-1,0], KeyD:[1,0],
+  ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1],
+};
+function button(cls, title) {
+  const el = document.createElement('button');
+  el.className = cls; el.setAttribute('aria-label',title);
+  return el;
+}
+function dropdown(title,choices,selected,onChange) {
+  const list = document.createElement('select');
+  list.setAttribute('aria-label',title);
+  for(const [value,name] of choices) list.add(new Option(name,value,false,value===selected));
+  list.onchange = () => { onChange(list.value); sound(); };
+  return list;
+}
+
+export function createLobby(view, face, start) {
+  const slots = kinds.slice(0,4).map((kind,i)=>({
+    kind, by:['keys1','cpu','off','off'][i], level:'Easy', cursor:i,
+  }));
+  const pictures = {}, thumbs = {};
+  let active=0, arena='quad', candidate=0, lastProfile='', history=new Set();
+  const inMenu = () => document.body.dataset.state === 'menu';
+  const chosen = () => slots.map((s,slot)=>({...s,slot})).filter(p=>p.by!=='off')
+    .map((p,i,all)=>({...p, look:all.slice(0,i).filter(o=>o.kind===p.kind).length}));
+
+  const tiles = [...kinds,'random'].map((k,i)=>{
+    const tile=button('tile',FIGHTERS[k]?.name || 'Random fighter');
+    tile.id=k;
+    if (k==='random') tile.append('?');
+    else {
+      tile.style.setProperty('--accent',TAGS[k][0]);
+      tile.innerHTML='<img alt="">'; tile.firstChild.src=face({kind:k,look:0});
+    }
+    const caption=document.createElement('b'); caption.textContent=FIGHTERS[k]?.name || 'Random';
+    const flags=document.createElement('span'); flags.className='flags'; flags.setAttribute('aria-hidden','true');
+    tile.append(caption,flags); tile.onclick=()=>choose(active,i);
+    $('grid').append(tile);
+    return { tile, flags };
+  });
+  const stages=arenas.map((k,i)=>{
+    const a=ARENAS[k], tile=button('arenaTile',a.name);
+    const img = new Image(); img.alt=''; img.src=thumbs[k]=view.preview(k);
+    tile.innerHTML='<b>'+a.name+'</b><span>'+a.type+'</span>';
+    tile.prepend(img);
+    tile.onpointermove=e=>{ if (e.movementX || e.movementY) highlight(i); }; tile.onfocus=()=>highlight(i);
+    tile.onclick=()=>{highlight(i);closeStages(true);};
+    $('arenas').append(tile);
+    return tile;
+  });
+
+  const motion=document.createElement('canvas');
+  motion.width=288; motion.height=162; motion.setAttribute('aria-hidden','true');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  function animate(dt) {
+    if ($('stages').hidden || reduced.matches) {
+      if(motion.parentNode) motion.remove();
+      view.menu(dt,arena);
+    } else {
+      view.menu(dt,arenas[candidate],motion);
+      if(motion.parentNode!==stages[candidate]) stages[candidate].prepend(motion);
+    }
+  }
+  function redraw() {
+    const on=chosen(), p=on.find(s=>s.slot===active), slot=slots[active];
+    const focus=p || {...slot,slot:active,look:0};
+    const key=focus.kind+focus.look, info=FIGHTERS[focus.kind];
+    $('menu').style.setProperty('--tag',tagColor(focus));
+    $('owner').textContent=p ? label(p) : 'P'+(active+1);
+    $('fighterName').textContent=info.name;
+    $('fighterTitle').textContent=info.title;
+    $('plan').textContent=tips[focus.kind];
+    if(key!==lastProfile) {
+      const art=$('portrait'); art.classList.remove('enter');
+      art.src=pictures[key] ||= view.artwork(focus.kind,focus.look);
+      art.alt=info.name; void art.offsetWidth; art.classList.add('enter'); lastProfile=key;
+    }
+    tiles.forEach(({tile,flags},i)=>{
+      const sel=i===slot.cursor;
+      tile.classList.toggle('active',sel);
+      tile.setAttribute('aria-pressed',String(sel)); flags.replaceChildren();
+    });
+    for (const player of on) {
+      const flag=document.createElement('i');
+      flag.textContent=label(player); flag.style.setProperty('--flag',tagColor(player));
+      tiles[kinds.indexOf(player.kind)].flags.append(flag);
+    }
+    $('location').src=thumbs[arena]; $('locationName').textContent=ARENAS[arena].name;
+    $('arena').title=ARENAS[arena].tip;
+    $('fight').disabled=on.length<2;
+    $('fight').innerHTML=on.length<2?'Need two':'<small>ENTER</small>FIGHT';
+    drawSlots(on); hints();
+    view.setFighters(on);
+  }
+  function drawSlots(on) {
+    const choices=[['keys1','WASD'],['keys2','Arrows'],...pads().map(g=>['pad'+g.index,'Pad '+(g.index+1)]),['cpu','CPU'],['off','Empty']];
+    $('slots').replaceChildren(...slots.map((s,i)=>{
+      const el=document.createElement('div'), p=on.find(o=>o.slot===i);
+      el.className='slot'+(p?'':' off')+(active===i?' active':'');
+      el.style.setProperty('--tag',tagColor({slot:i}));
+      const pick=button('whoPick','Choose fighter for slot '+(i+1));
+      pick.innerHTML='<span>'+(p?label(p):'P'+(i+1))+'</span><b>'+(p?FIGHTERS[s.kind].name:'+ Join')+'</b>';
+      if(p) {
+        const icon=new Image(); icon.alt=''; icon.src=face(p); pick.append(icon);
+      }
+      pick.onclick=()=>edit(i);
+      const options=document.createElement('div'); options.className='options';
+      const by=dropdown('Who plays slot '+(i+1),choices,s.by,value=>{
+        for(const o of slots) if(o!==s && o.by===value && !['cpu','off'].includes(value)) o.by='cpu';
+        s.by=value;
+        if(value!=='off') active=i;
+        else if(i===active) active=Math.max(0,slots.findIndex(o=>o.by!=='off'));
+        redraw();
+      });
+      by.className='source'; options.append(by);
+      if(s.by==='cpu') {
+        const level=dropdown('CPU difficulty in slot '+(i+1),Object.keys(LEVELS).map(k=>[k,k]),s.level,value=>{s.level=value;level.blur();});
+        level.className='level'; options.append(level);
+      }
+      el.append(pick,options); return el;
+    }));
+  }
+  function edit(i) {
+    if(slots[i].by==='off') slots[i].by='cpu';
+    active=i; sound(); redraw();
+  }
+  function next() {
+    const on=chosen(); edit((on.find(s=>s.slot>active)||on[0]||{slot:0}).slot);
+  }
+  function choose(i,index) {
+    active=i;
+    const s=slots[i];
+    if(s.by==='off') s.by='cpu';
+    s.cursor=index;
+    s.kind=kinds[index] || kinds[(kinds.indexOf(s.kind)+1+Math.floor(Math.random()*(kinds.length-1)))%kinds.length];
+    sound(); redraw();
+  }
+  function highlight(i) {
+    candidate=i;
+    stages.forEach((el,j)=>{
+      el.classList.toggle('active',i===j); el.setAttribute('aria-pressed',String(i===j));
+    });
+    $('stageTip').textContent=ARENAS[arenas[i]].tip;
+  }
+  function showStages() {
+    sound(); $('stages').hidden=false;
+    for(const el of $('menu').children) el.inert=el!==$('stages');
+    highlight(arenas.indexOf(arena));
+    stages[candidate].focus({preventScroll:true});
+  }
+  function closeStages(keep) {
+    document.activeElement.blur();
+    if (keep) arena=arenas[candidate];
+    $('stages').hidden=true; for(const el of $('menu').children) el.inert=false;
+    sound(); redraw();
+  }
+  function move(i,dx,dy) {
+    if(!$('stages').hidden) {
+      const j=gridStep(candidate,dx,dy);
+      highlight(j); stages[j].focus({preventScroll:true}); sound(); return;
+    }
+    choose(i,gridStep(slots[i].cursor,dx,dy));
+  }
+  $('arena').onclick=showStages;
+  $('back').onclick=()=>closeStages(false); $('confirm').onclick=()=>closeStages(true);
+  $('stocks').onchange=()=>$('stocks').blur();
+  const bySource = by => slots.findIndex(s=>s.by===by);
+  addEventListener('keydown',e=>{
+    if(!inMenu() || !$('controls').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    const c=e.code, navigating=!$('stages').hidden;
+    if(e.target.tagName==='SELECT') return;
+    if(c==='Tab') return;
+    if(e.repeat) {if(directions[c] || c==='Enter') e.preventDefault(); return;}
+    wake();
+    if(directions[c]) {
+      e.preventDefault(); document.activeElement.blur();
+      const owner=bySource(c.startsWith('Arrow')?'keys2':'keys1');
+      // With two keyboard players each half owns its cursor. Number
+      // shortcuts temporarily give the host access to a computer seat.
+      const i=slots[active].by==='cpu' && !c.startsWith('Arrow') ? active : owner<0 ? active : owner;
+      move(i,...directions[c]); return;
+    }
+    if(navigating) {
+      if(c==='Escape') closeStages(false);
+      if(['Enter','KeyF','Comma','Space'].includes(c)) {
+        if(e.target===$('back')) closeStages(false); else closeStages(true);
+        e.preventDefault();
+      }
+      return;
+    }
+    if(/^Digit[1-4]$/.test(c)) edit(Number(c.slice(-1))-1);
+    else if(c==='KeyR') showStages();
+    else if(c==='KeyF' || c==='Comma') next();
+    else if(c==='Enter' && !(e.target.tagName==='BUTTON' && e.target.offsetWidth && e.target.matches(':focus-visible'))) {
+      e.preventDefault(); start();
+    }
+  });
+
+  // A pad can join an existing keyboard player, or take P1 in one press.
+  // Never displace another gamepad or a second keyboard player.
+  let soloPad=null, lastPad=null;
+  function soloOption(i) {
+    if(i===0 && slots[1].by==='cpu' && bySource('keys1')<0) return 'Join WASD';
+    if(i>0 && slots[0].by==='keys1') return 'Solo';
+    return '';
+  }
+  function switchSides(i) {
+    if(!soloOption(i)) return;
+    if(i===0) {
+      slots[1].by=slots[0].by; slots[0].by='keys1'; soloPad=null; edit(1);
+    } else {
+      soloPad=slots[0].by=slots[i].by; slots[i].by='cpu'; edit(0);
+    }
+  }
+  function singleCPU() {
+    const cpus=slots.filter(s=>s.by==='cpu');
+    return cpus.length===1?cpus[0]:null;
+  }
+  function hints() {
+    const padIndex=slots.findIndex(s=>s.by.startsWith('pad'));
+    $('menu').classList.toggle('hasPad',padIndex>=0);
+    const option=soloOption(padIndex);
+    $('legend').innerHTML=padIndex<0?'<em>WASD</em> or <em>Arrows</em> to choose':
+      '<em>Stick</em> Move &nbsp; <em>L/R</em> Arena'+(option?' &nbsp; <em>Top</em> '+option:'')+
+      (singleCPU()?' &nbsp; <em>Left</em> CPU level':'');
+    if(padIndex>=0 && !$('fight').disabled) $('fight').innerHTML='<small>+ / ENTER</small>FIGHT';
+    $('back').textContent=padIndex>=0?'Right / Esc  Back':'Esc  Back';
+    $('confirm').textContent=padIndex>=0?'Bottom / Enter':'Enter  Select';
+  }
+  // Poll edges, never autorepeat, so a held stick cannot skip a tile.
+  const previous=new Map();
+  function controllers(list, onCommand) {
+    const ids=new Set(list.map(p=>p.index)), menu=inMenu();
+    const changed=ids.size!==history.size || list.some(p=>!history.has(p.index));
+    if(changed) {
+      if(menu) for(const p of list) if(!history.has(p.index) && bySource('pad'+p.index)<0) {
+        const s=slots.find(o=>o.by==='cpu') || slots.find(o=>o.by==='off');
+        if(s) { s.by='pad'+p.index; active=slots.indexOf(s); }
+      }
+      for(const i of history) if(!ids.has(i)) previous.delete(i);
+      history=ids;
+      if(menu) reconnect();
+    }
+    if(!$('controls').hidden) {
+      for(const p of list) if(p.buttons.some(b=>b.pressed)||p.axes.some(a=>Math.abs(a)>0.5)) lastPad=p.index;
+      const recent=list.find(p=>p.index===lastPad)||list[0];
+      const status=list.filter(p=>p===recent).map(p=>{
+        const input=read('pad'+p.index), actions=[];
+        if(input.x) actions.push(input.x<0?'Left':'Right');
+        if(input.y) actions.push(input.y<0?'Down':'Up');
+        for(const b of ['attack','special','jump','shield']) if(input[b]) actions.push(b);
+        if(p.buttons[9]?.pressed) actions.push('pause');
+        return (list.length>1?list.length+' pads / ':'')+'Pad '+(p.index+1)+' '+p.id.slice(0,28)+' ['+(p.mapping||'raw')+'] '+(actions.join(' ')||'ready');
+      }).join('  /  ');
+      $('padstatus').textContent=status || 'No pad detected. Press a button on a connected controller.';
+    }
+    for(const p of list) {
+      const input=read('pad'+p.index), old=previous.get(p.index);
+      const now={ x:Math.abs(input.x)>0.6?Math.sign(input.x):0,
+        y:Math.abs(input.y)>0.6?-Math.sign(input.y):0, go:input.attack, back:input.special, arena:input.shield, left:!!p.buttons[2]?.pressed, top:!!p.buttons[3]?.pressed, start:!!p.buttons[9]?.pressed };
+      previous.set(p.index,now);
+      // Ignore the button that made a newly connected pad visible to the browser.
+      if(!old || !$('controls').hidden) continue;
+      const i=bySource('pad'+p.index);
+      const cmd = now.start&&!old.start?'start':now.go&&!old.go?'go':now.back&&!old.back?'back':
+        now.x && old.x!==now.x ? now.x : now.y && old.y!==now.y ? now.y : null;
+      if(!menu || cmd==='start') {
+        if(cmd && (i>=0 || !menu) && $('stages').hidden && onCommand(cmd,p.index)) return;
+        continue;
+      }
+      if(i<0) continue;
+      if(now.x && old.x!==now.x) move(i,now.x,0);
+      else if(now.y && old.y!==now.y) move(i,0,now.y);
+      if(!$('stages').hidden) {
+        if(now.go && !old.go) closeStages(true);
+        else if(now.back && !old.back) closeStages(false);
+      } else if(now.top && !old.top) switchSides(i);
+      else if(now.left && !old.left && singleCPU()) {
+        const cpu=singleCPU(), levels=Object.keys(LEVELS);
+        cpu.level=levels[(levels.indexOf(cpu.level)+1)%levels.length]; redraw(); sound();
+      }
+      else if(now.arena && !old.arena) showStages();
+      else if(now.go && !old.go) edit(i);
+    }
+  }
+  function reconnect() {
+    const connected=pads().map(p=>'pad'+p.index);
+    for(const s of slots) if(s.by.startsWith('pad') && !connected.includes(s.by)) {
+      s.by=s===slots[0] && s.by===soloPad && bySource('keys1')<0 ? 'keys1' : 'cpu';
+    }
+    if (slots[0].by!==soloPad) soloPad=null;
+    redraw();
+  }
+  return {
+    open:reconnect, chosen, controllers, animate,
+    get arena(){return arena;},
+    get modal(){return !$('stages').hidden || !$('controls').hidden;},
+  };
+}

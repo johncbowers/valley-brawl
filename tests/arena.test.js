@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ARENAS, platformsAt, STAGE, FLOOD, riverAt } from '../src/arenas.js';
+import { createMatch, step, NO_INPUT } from '../src/sim.js';
+import { createCpu, LEVELS } from '../src/cpu.js';
+
+const pair=[{kind:'john'},{kind:'thomas'}];
+const close=(a,b)=>assert.ok(Math.abs(a-b)<0.00001, a+' != '+b);
+for(const arena of Object.keys(ARENAS)) {
+  test(arena+' supports spawns, moving riders, and intentional drops',()=>{
+    const m=createMatch(pair,{arena});
+    assert.deepEqual(platformsAt(0,arena),m.platforms.map(({x,y,half})=>({x,y,half})));
+    const [a,b]=m.fighters;
+    for(const f of [a,b]) {
+      if(f.floor) assert.ok(Math.abs(f.x-f.floor.x)<=f.floor.half);
+      else assert.equal(f.y,0);
+    }
+    if(m.platforms.length===1) Object.assign(a,{floor:m.platforms[0],x:m.platforms[0].x,y:m.platforms[0].y});
+    if(!a.floor) return;
+    const dx=a.x-a.floor.x;
+    for(let i=0;i<420;i++) {
+      step(m,[]); assert.ok(a.floor); close(a.y,a.floor.y); close(a.x-a.floor.x,dx);
+    }
+    step(m,[{...NO_INPUT,y:-1}]); assert.ok(!a.ground);
+    for(let i=0;i<50;i++) step(m,[]);
+    assert.ok(a.ground && !a.floor); close(a.y,0);
+  });
+  test(arena+' finishes a three-life match with four mixed levels and duplicate fighters',()=>{
+    const picks=[...pair,{kind:'will'},{kind:'john'}], m=createMatch(picks,{arena});
+    const brains=Object.keys(LEVELS).map((level,i)=>{
+      let n=1601+i;
+      return createCpu(level,()=> (n=(1664525*n+1013904223)>>>0)/4294967296);
+    });
+    for(let i=0;i<36000 && !m.over;i++) step(m,m.fighters.map((f,j)=>brains[j](m,f)));
+    assert.ok(m.over);
+    assert.ok(m.fighters.some(f=>f.kos>0));
+  });
+}
+test('Blacks Run warns first, carries feet, spares high ground and reverses',()=>{
+  const m=createMatch([...pair,...pair],{arena:'castle'}),[tower,bridge,a,b]=m.fighters;
+  // Brace upstream so body-to-body pushing cannot move the test subject.
+  b.x=-4;
+  Object.assign(bridge,{x:0,floor:m.platforms[2],y:m.platforms[2].y});
+  const input=[NO_INPUT,NO_INPUT,NO_INPUT,{...NO_INPUT,y:-1}];
+  const cues=[];
+  for(let i=0;i<FLOOD.period;i++) {
+    for(const e of step(m,input)) if(['water','warning','bell'].includes(e.type)) cues.push([e.type,m.frame]);
+    close(tower.x,-3.1); close(b.x,-4); close(bridge.y,m.platforms[2].y);
+    if(m.frame<=FLOOD.rise) close(a.x,-1.1);
+    if(m.frame===FLOOD.rise+FLOOD.ramp) { assert.ok(a.x>-0.5); assert.equal(m.river.height,1); }
+  }
+  assert.deepEqual(cues,[['warning',FLOOD.warn],['water',FLOOD.rise]]);
+  assert.equal(m.river.direction,-1); assert.equal(riverAt(FLOOD.period).height,0);
+  assert.ok(m.fighters.every(f=>!f.damage && f.stocks===3));
+});
+test('the current alone cannot take a life',()=>{
+  const m=createMatch(pair,{arena:'castle'}),a=m.fighters[0];
+  Object.assign(a,{x:STAGE.half-0.5,y:0,floor:null});
+  for(let i=0;i<FLOOD.period;i++) step(m,[]);
+  close(a.x,STAGE.half-0.28); assert.ok(a.ground);
+});
+test('Will and Maddy use close-range specials only inside their reach',()=>{
+  for(const kind of ['will','maddy']) for(const dist of [1.5,5]) {
+    const m=createMatch([{kind},pair[0]],{arena:'western'});
+    const [a,b]=m.fighters; a.x=-dist/2; b.x=dist/2;
+    const input=createCpu('Medium',()=>0)(m,a);
+    assert.equal(input.special,dist===1.5);
+    if(input.special) {
+      assert.equal(input.x,0); step(m,[input]); for(let i=0;i<18;i++) step(m,[]);
+      assert.ok(b.damage>0);
+    }
+  }
+});

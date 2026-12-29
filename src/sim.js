@@ -2,35 +2,23 @@
 import { FIGHTERS } from './fighters.js';
 
 export const DT = 1 / 60;
-export const STAGE = {
-  half: 5.1,
-  spawns: [-3.1, 3.1, -1.1, 1.1],
-  blast: { x: 11, top: 9.2, bottom: -5 },
-  // Where the two hanging balconies go. The bell rings, then they travel to the next arrangement.
-  balcony: 1.05, hold: 17 * 60, warn: 90, travel: 200,
-  layouts: [[[-3.1, 2.2], [3.1, 2.2]], [[-1.5, 2.1], [1.5, 3.7]], [[-5.5, 1.3], [5.5, 1.3]], [[1.5, 3.7], [-1.5, 2.1]]],
-};
-const ease = t => t * t * (3 - 2 * t);
-export function platformsAt(frame) {
-  const span = STAGE.hold + STAGE.travel, n = Math.floor(frame / span), t = ease(Math.max(0, frame % span - STAGE.hold) / STAGE.travel);
-  const from = STAGE.layouts[n % STAGE.layouts.length], to = STAGE.layouts[(n + 1) % STAGE.layouts.length];
-  return from.map((a, i) => { const b = to[i], s = Math.sin(frame / 150) * (i ? 1 : -1); return { x: a[0] + (b[0] - a[0]) * t + s * 0.3, y: a[1] + (b[1] - a[1]) * t + s * 0.16, half: STAGE.balcony }; });
-}
+import { STAGE, platformsAt, riverAt, FLOOD } from './arenas.js';
+export { STAGE, platformsAt };
 export const NO_INPUT = Object.freeze({ x: 0, y: 0, jump: false, attack: false, special: false, shield: false });
 const BUTTONS = ['jump', 'attack', 'special', 'shield'];
 const BUFFER = 6;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const toward = (v, target, step) => v < target ? Math.min(target, v + step) : Math.max(target, v - step);
 
-export function createMatch(picks, { stocks = 3 } = {}) {
-  const platforms = platformsAt(0).map(p => ({ ...p, wasX: p.x, wasY: p.y }));
+export function createMatch(picks, { stocks = 3, arena = 'quad' } = {}) {
+  const platforms = platformsAt(0, arena).map(p => ({ ...p, wasX: p.x, wasY: p.y }));
   return {
-    platforms,
+    platforms, arena, river: arena === 'castle' ? riverAt(0) : null,
     frame: 0, over: false, winner: null, shots: [], events: [],
     fighters: picks.map((pick, i) => ({
       slot: i, kind: pick.kind, spec: FIGHTERS[pick.kind],
-      x: STAGE.spawns[i], y: i < 2 ? platforms[i].y : 0, vx: 0, vy: 0, face: STAGE.spawns[i] < 0 ? 1 : -1,
-      ground: true, floor: i < 2 ? platforms[i] : null, jumps: 1, damage: 0, stocks, state: 'free', t: 0, move: null, moveId: null, charge: 0,
+      x: STAGE.spawns[i], y: i < 2 && platforms.length >= 2 ? platforms[i].y : 0, vx: 0, vy: 0, face: STAGE.spawns[i] < 0 ? 1 : -1,
+      ground: true, floor: i < 2 && platforms.length >= 2 ? platforms[i] : null, jumps: 1, damage: 0, stocks, state: 'free', t: 0, move: null, moveId: null, charge: 0,
       struck: new Map(), hitstop: 0, stun: 0, invuln: 0, shield: 100, dropping: 0, ledgeWait: 0, spun: false,
       prev: { ...NO_INPUT }, buffer: { jump: 0, attack: 0, special: 0, shield: 0 }, lastHit: null, kos: 0, falls: 0, dealt: 0,
     })),
@@ -251,6 +239,13 @@ function physics(m, f, inp) {
     const g = f.state === 'stun' ? 23 : s.gravity;
     f.vy = Math.max(f.vy - g * DT, f.state === 'attack' && f.move.drop ? -19 : -s.fall * fast);
   }
+  // The flood carries feet along the deck. Bracing or standing on a
+  // platform is safe, and the current alone cannot take the last step off.
+  if (m.river?.height && f.ground && !f.floor && f.state === 'free' && !f.crouch) {
+    const d = m.river.direction;
+    const room = Math.max(0, STAGE.half - 0.28 - d * f.x);
+    f.x += d * Math.min(room, 1.65 * m.river.height * DT);
+  }
   f.x += f.vx * DT; f.y += f.vy * DT;
 
   if (f.ground) {
@@ -357,8 +352,15 @@ function stepFighter(m, f, inp) {
 export function step(m, inputs) {
   m.events = [];
   m.frame++;
-  if (m.frame % (STAGE.hold + STAGE.travel) === STAGE.hold - STAGE.warn) m.events.push({ type: 'bell' });
-  platformsAt(m.frame).forEach((now, i) => {
+  if (m.river) {
+    m.river = riverAt(m.frame);
+    const t = m.frame % FLOOD.period;
+    if (t === FLOOD.warn) m.events.push({ type: 'warning' });
+    if (t === FLOOD.rise) m.events.push({ type: 'water' });
+  }
+  if (m.arena === 'court' && m.frame % 425 === 0) m.events.push({ type: 'chime' });
+  if (m.arena === 'quad' && m.frame % (STAGE.hold + STAGE.travel) === STAGE.hold - STAGE.warn) m.events.push({ type: 'bell' });
+  platformsAt(m.frame, m.arena).forEach((now, i) => {
     const p = m.platforms[i]; p.wasX = p.x; p.wasY = p.y; p.x = now.x; p.y = now.y;
     for (const f of m.fighters) if (f.ground && f.floor === p) { f.x += p.x - p.wasX; f.y = p.y; }
   });

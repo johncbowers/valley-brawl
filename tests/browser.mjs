@@ -33,12 +33,12 @@ try {
   assert.equal(await page.textContent('#winner'), 'John wins');
   await page.click('#change'); await state('menu');
   // Two people on one keyboard.
-  await page.selectOption('.slot:nth-child(2) select', 'keys2'); await page.click('#fight'); await state('fight'); await page.waitForFunction(() => brawl.match.frame > 5);
+  await page.selectOption('.slot:nth-child(2) .source', 'keys2'); await page.click('#fight'); await state('fight'); await page.waitForFunction(() => brawl.match.frame > 5);
   const x1 = await slot(1, 'x'); await page.keyboard.down('ArrowLeft'); await page.keyboard.down('KeyA'); await page.waitForTimeout(250); await page.keyboard.up('ArrowLeft'); await page.keyboard.up('KeyA'); assert.ok(await slot(1, 'x') < x1, 'left arrow moves player 2');
   await page.waitForTimeout(200); await page.keyboard.press('Period', { delay: 60 }); await page.waitForFunction(() => brawl.match.shots.some(s => s.type === 'chord')); await page.waitForTimeout(120); await shot('chord');
-  await page.keyboard.press('Escape'); await state('paused'); await page.click('#quit'); await state('menu'); await page.selectOption('.slot:nth-child(2) select', 'cpu');
+  await page.keyboard.press('Escape'); await state('paused'); await page.click('#quit'); await state('menu'); await page.selectOption('.slot:nth-child(2) .source', 'cpu');
   // Four players, two of each: separate outfits, everyone placed.
-  await page.selectOption('.slot:nth-child(3) select', 'cpu'); await page.selectOption('.slot:nth-child(4) select', 'cpu'); await page.selectOption('.slot:nth-child(1) select', 'cpu');
+  await page.selectOption('.slot:nth-child(3) .source', 'cpu'); await page.selectOption('.slot:nth-child(4) .source', 'cpu'); await page.selectOption('.slot:nth-child(1) .source', 'cpu');
   await page.click('#fight'); await state('fight'); await page.waitForFunction(() => brawl.match.frame > 260, null, { timeout: 12000 }); await shot('four');
   assert.equal(await page.locator('.card').count(), 4); assert.deepEqual(errors, []); console.log('browser checks passed');
 } finally { await browser.close(); }

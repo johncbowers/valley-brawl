@@ -19,6 +19,9 @@ export function play(e) {
     case 'land': if (e.speed > 5) noise(0.16, 0.09, 420, 'lowpass', 1, 120); break;
     case 'block': tone(0.25, 0.12, 700, 420, 'triangle'); noise(0.2, 0.06, 2600); break;
     case 'dust': noise(0.7, 0.35, 900, 'lowpass', 1, 120); tone(0.4, 0.2, 140, 50); break;
+    case 'water': noise(0.22, 1.2, 750, 'lowpass', 1.3, 2400); break;
+    case 'warning': tone(0.2, 0.32, 520, 680, 'triangle'); tone(0.2, 0.32, 520, 680, 'triangle', 0.42); break;
+    case 'chime': tone(0.1, 1.7, 220, 216); tone(0.06, 1.1, 550, 549); break;
     case 'bell': for (const f of [330, 660, 990, 1386]) tone(0.16, 1.8, f, f * 0.998); break;
     case 'break': noise(0.6, 0.5, 5000, 'highpass', 1, 1200); tone(0.4, 0.5, 900, 90, 'sawtooth'); break;
     case 'slam': noise(0.6, 0.22, 500, 'lowpass', 1, 80); tone(0.6, 0.28, 120, 38); break;

@@ -8,7 +8,11 @@ export function listen() {
   addEventListener('keydown', e => { held.add(e.code); if (/^(Arrow|Space|Slash)/.test(e.code) && !/BUTTON|SELECT/.test(e.target.tagName)) e.preventDefault(); });
   addEventListener('keyup', e => held.delete(e.code)); addEventListener('blur', () => held.clear());
 }
-export const pads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected);
+function devices() {
+  try { return navigator.getGamepads?.() || []; }
+  catch { return []; } // A browser policy may block pads. Keyboard play still works.
+}
+export const pads = () => [...devices()].filter(p => p && p.connected);
 export function read(source) {
   const out = { x: 0, y: 0, jump: false, attack: false, special: false, shield: false }, map = KEYS[source];
   if (map) {
@@ -17,7 +21,7 @@ export function read(source) {
     for (const b of ['jump', 'attack', 'special', 'shield']) out[b] = on(b);
     return out;
   }
-  const pad = navigator.getGamepads?.()[+source.slice(3)]; if (!pad) return out;
+  const pad = devices()[+source.slice(3)]; if (!pad) return out;
   const b = i => !!pad.buttons[i]?.pressed, dead = v => Math.abs(v || 0) < 0.25 ? 0 : v;
   out.x = b(15) - b(14) || dead(pad.axes[0]); out.y = b(12) - b(13) || -dead(pad.axes[1]);
   out.attack = b(0); out.special = b(1); out.jump = b(2) || b(3); out.shield = b(4) || b(5) || b(6) || b(7);

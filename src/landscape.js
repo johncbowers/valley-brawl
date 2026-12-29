@@ -1,0 +1,210 @@
+import { sheets } from './atlas.js';
+import { STAGE } from './arenas.js';
+
+// A small pixel layer at the exact collision coordinates sits in front of
+// the painted landscape. Bake its masonry, planks and snow once per arena.
+const ink = '#17132d', white = '#fffaff', ice = '#c1dcff', blue = '#8094d0';
+const gold = '#ffbc38', light = '#fff1a3', red = '#dc3e3e', teal = '#208578';
+
+function foundation(arena, width) {
+  const c = document.createElement('canvas');
+  c.width = width; c.height = 148;
+  const g = c.getContext('2d');
+  const r = (x,y,w,h,col) => { g.fillStyle = col; g.fillRect(x,y,w,h); };
+  let n = 119;
+  const rand = max => ((n = (1664525*n + 1013904223) >>> 0) / 4294967296 * max) | 0;
+  r(0, 4, width, 144, ink);
+  if (arena === 'western' || arena === 'court' || arena === 'oldtown') {
+    const cliff = arena === 'western', brick = arena === 'oldtown';
+    const colors = cliff ? ['#312344','#493256','#564166','#794b73','#ae6780'] :
+      brick ? ['#3e2039','#592740','#733449','#904054','#b64a54'] :
+      ['#333251','#494362','#575273','#696383','#9085a1'];
+    for (let y=12; y<c.height;) {
+      const h = cliff ? 12+rand(19) : brick ? 8 : 13;
+      for (let x=2; x<width-2;) {
+        const w = Math.min(width-2-x, cliff ? 11+rand(38) : (x===2 ? rand(15)+5 : brick ? 22 : 36));
+        const k = 1+rand(3);
+        r(x,y,w-1,h-1,colors[k]);
+        r(x,y,w-1,1,colors[k+1]); r(x,y+1,1,h-2,colors[k-1]);
+        r(x,y+h-2,w-1,1,colors[0]);
+        if (cliff) {
+          for (let a=0; a<7; a++) {
+            const u=rand(w-1);
+            r(x+u,y+rand(h-2),Math.min(w-u,rand(8)+1),1+rand(3),colors[Math.max(0,k-1)]);
+          }
+          for (let a=0; a<4; a++) r(x,y+a,4-a,1,ink);
+        }
+        x+=w;
+      }
+      y+=h;
+    }
+    if (cliff) {
+      for (let x=0; x<width; x++) {
+        const h = Math.max(0, Math.floor((60-Math.min(x,width-x-1)) * (0.97+0.16*Math.sin(x*0.32))));
+        if (h>0) g.clearRect(x,Math.max(19,78-h),1,148);
+      }
+    } else {
+      r(0,9,width,5,ink); r(1,9,width-2,2,brick ? '#ffb7a2' : '#c7b3c6');
+      r(1,11,width-2,2,brick ? '#be5452' : '#766d91');
+    }
+  } else {
+    const castle = arena === 'castle';
+    const board = castle ? ['#63384d','#9d5340','#bf763f','#e3a555','#ffd989'] :
+      ['#45283c','#663640','#86443f','#b26043','#d8865c'];
+    for(let x=2; x<width-2; x+=16) {
+      const k = 1+rand(3);
+      r(x,6,15,142,board[k]); r(x,6,2,142,board[k+1]); r(x+13,6,2,142,board[k-1]);
+      for (let b=0;b<7;b++) r(x+2+rand(11),12+rand(132),1,rand(12)+1,board[k-1]);
+    }
+    for(const y of [8,38,82]) {
+      r(0,y,width,11,ink); r(2,y+1,width-4,8,board[1]); r(2,y+1,width-4,2,board[3]);
+      for(let x=7;x<width;x+=16) { r(x,y+4,3,3,ink); r(x,y+4,2,1,board[4]); }
+    }
+    for(const x of [2, width-18]) {
+      r(x,7,16,141,ink); r(x+1,8,14,140,castle ? '#23599e' : '#ae3030');
+      r(x+3,8,3,140,castle ? '#579bcd' : '#ef5843');
+    }
+  }
+  // The dark lower lip and continuous snow line identify the playable edge.
+  r(0,0,width,9,ink); r(1,1,width-2,6,blue); r(1,1,width-2,4,ice);
+  r(1,1,width-2,2,white);
+  for (let x=1; x<width-12; x+=3+rand(7)) {
+    const w=2+rand(9), h=rand(3);
+    r(x,2,w,1+h,white); r(x,4+h,w,1,ice);
+    if(rand(7)===0) for(let j=0; j<5; j++) {
+      r(x+(j>>1),6+j*2,5-j,2,blue); r(x+(j>>1),6+j*2,1,2,ice);
+    }
+  }
+  for (const x of [0,width-7]) {
+    r(x,0,7,10,ink); r(x+1,1,5,8,gold); r(x+1,1,5,3,light);
+  }
+  return c;
+}
+
+export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
+  const images = new Map(), foundations = new Map();
+  const half = Math.round(STAGE.half * PX);
+  const image = key => {
+    if (!images.has(key)) images.set(key,picture(sheets.get('arenas/' + key)));
+    return images.get(key);
+  };
+  function back(key, cam, ox, oy) {
+    // Clamp to available bleed even during a powerful launch.
+    const x = Math.max(-64, Math.min(0, Math.round(-32 - cam.x * 0.21 + ox)));
+    const y = Math.max(-44, Math.min(0, Math.round((key === 'court' ? -1 : -17) + cam.y * 0.18 + oy)));
+    g.drawImage(image(key),x,y);
+    r(0,0,W,H, key === 'castle' ? '#b6d5fc42' : key === 'massanutten' ? '#c9b9f028' : '#241a4830');
+  }
+  function line(x0,y0,x1,y1,w,col) {
+    const steps = Math.max(1,Math.abs(x1-x0),Math.abs(y1-y0));
+    for(let i=0;i<=steps;i++) r(x0+(x1-x0)*i/steps,y0+(y1-y0)*i/steps,w,w,col);
+  }
+  function garland(x,y,w,t) {
+    const count = Math.max(1,Math.round(w/50));
+    for(let i=0;i<=w;i++) {
+      const u = i*count/w, v = u-Math.floor(u), cy = y+Math.round(v*(1-v)*21);
+      r(x+i,cy,1,3,'#10263c'); r(x+i,cy,1,1,teal);
+      if(i%7===3) {
+        const k = (i-3)/7, lit = (k + Math.floor(t/34))%4 !== 0;
+        r(x+i-1,cy+2,3,4,ink);
+        r(x+i-1,cy+2,2,3,lit ? ['#ff6262',light,'#45efce','#ff9b3a'][k%4] : '#815474');
+        if(lit) r(x+i-1,cy+2,1,1,white);
+      }
+    }
+  }
+  function deck(x,y,h,top,shade) {
+    r(x-h,y-1,h*2,12,ink);
+    r(x-h+2,y+3,h*2-4,6,shade); r(x-h+1,y+2,h*2-2,5,top);
+    r(x-h+1,y,h*2-2,2,white); r(x-h+2,y+2,h*2-4,1,ice);
+    for (let i=-h+5;i<h-2;i+=9) { r(x+i,y+4,2,2,shade); r(x+i,y+4,1,1,white); }
+  }
+  function platforms(m) {
+    const t = m.frame, base = Y(0);
+    for (const [i,p] of m.platforms.entries()) {
+      const x=X(p.x), y=Y(p.y), h=Math.round(p.half*PX);
+      if (m.arena==='massanutten') {
+        // Red enamel lift seats suspended on parallel steel cables.
+        const k = 1.02/1.85, anchor = y-87;
+        line(-2,anchor+(x+2)*k,W,anchor-(W-x)*k,2,'#37324d');
+        r(x-6,anchor-2,13,6,ink); r(x-4,anchor-1,9,3,'#969dbc');
+        r(x-2,anchor+2,5,22,ink); r(x-1,anchor+2,2,21,'#b6c9d5');
+        for (const side of [-1,1]) {
+          const q=x+side*(h-6);
+          line(x-1,anchor+20,q-1,anchor+32,4,ink); line(x,anchor+21,q,anchor+33,2,'#b2c0d7');
+          r(q-1,anchor+33,4,55,ink); r(q,anchor+33,2,55,'#92a2bf');
+        }
+        for(const yy of [y-19,y-11]) {
+          r(x-h+4,yy,2*h-8,7,ink); r(x-h+5,yy+1,2*h-10,4,'#b83446'); r(x-h+5,yy+1,2*h-10,1,'#f68360');
+        }
+        deck(x,y,h,'#fc5241','#a12540');
+        for(const q of [x-h+3,x+h-12]) r(q,y+3,9,4,gold);
+      } else if (m.arena==='oldtown') {
+        for (const q of [x-h+9,x+h-19]) {
+          r(q,y+6,11,base-y,ink); r(q+1,y+8,9,base-y-8,'#7876a4');
+          r(q+1,y+8,5,base-y-8,'#c9bdda'); r(q-2,base-12,15,12,'#504676');
+          r(q-2,base-12,15,3,'#eedad8');
+          for(let j=0;j<4;j++) r(q+1,y+22+j*15,8,4,'#ac3d56');
+        }
+        deck(x,y,h,i ? '#66c6b4' : '#e55f64','#52335d'); garland(x-h+2,y+8,2*h-5,t);
+      } else if (m.arena==='court') {
+        line(X(0)-2,Y(6.08),x-2,y+12,5,'#35233a');
+        line(X(0)-1,Y(6.08),x-1,y+12,2,'#efb953');
+        for(let j=-h+8;j<h;j+=12) {
+          const len = Math.round((1-Math.abs(j)/h)*11);
+          r(x+j-3,y+8,7,len+2,ink); r(x+j-2,y+8,4,len,gold);
+        }
+        deck(x,y,h,'#2da498','#185667');
+        const cy=y+10, a=t*Math.PI/90;
+        disc(x,cy,13,ink); disc(x,cy,11,gold); disc(x,cy,9,'#ac5834'); disc(x,cy,8,light);
+        for(let j=0;j<12;j++) r(x+7*Math.sin(j*Math.PI/6),cy-7*Math.cos(j*Math.PI/6),1,1,ink);
+        line(x,cy,x+6*Math.sin(a),cy-6*Math.cos(a),1,ink);
+        line(x,cy,x+4*Math.sin(a/12),cy-4*Math.cos(a/12),1,ink); disc(x,cy,1,red);
+      } else if (m.arena==='castle') {
+        const bridge=i===2;
+        for(const q of [x-h+4,x+h-12]) {
+          if (bridge) {
+            const end=X(Math.sign(q-X(0))*2.31);
+            line(q,y+3,end,Y(2.12)+4,3,ink); line(q+1,y+3,end+1,Y(2.12)+4,1,gold);
+          } else {
+            r(q-2,y+4,13,base-y,ink); r(q,y+5,9,base-y,'#205497'); r(q,y+5,3,base-y,'#3974b4');
+            for(let j=y+15;j<base;j+=19) r(q+2,j,4,3,ice);
+          }
+        }
+        deck(x,y,h,bridge ? '#ce7641' : '#236fce',bridge ? '#763b3f' : '#1e346b');
+        if (bridge) for(let j=x-h+7;j<x+h-2;j+=10) r(j,y+3,1,7,'#582736');
+        else for(let j=-h+17;j<h-7;j+=16) {
+          r(x+j,y+7,12,19,ink); r(x+j+1,y+7,10,18,'#ae573c'); r(x+j+2,y+8,7,16,'#eda554');
+          r(x+j+2,y+9,2,13,'#ffcd70');
+        }
+      }
+    }
+  }
+  function terrain(m) {
+    if(!foundations.has(m.arena)) foundations.set(m.arena,foundation(m.arena,2*half));
+    const x=X(0)-half, y=Y(0)-1;
+    g.drawImage(foundations.get(m.arena),x,y);
+    if (m.arena==='oldtown' || m.arena==='court') garland(x+5,y+9,2*half-11,m.frame);
+    if (m.arena==='castle') {
+      for(const q of [x+4,x+2*half-13]) {
+        r(q-1,y-14,11,15,ink); r(q+1,y-12,7,10,m.river.warning && m.frame%30<16 ? '#ff472d' : gold);
+        r(q+1,y-12,4,3,white);
+      }
+    }
+  }
+  function water(m) {
+    const {height:h,direction:d}=m.river;
+    const surface = Math.round(Y(0)+21-43*h);
+    const u = m.frame*d;
+    r(0,surface+3,W,H,'#1b73bda8');
+    for (let x=0;x<W;x+=3) {
+      const y=surface+Math.round(2*Math.sin((x-u*1.7)/11)+Math.cos((x-u)/5));
+      r(x,y,3,6,'#60cfefc0'); r(x,y,3,2,ice);
+      if ((x-u+5000)%36<10) r(x,y,3,1,white);
+    }
+    for(let j=0;j<36;j++) {
+      const x=(j*41 + d*(m.frame*(1+j%3))%620+620)%620-22, y=surface+6+j*7%21;
+      r(x,y,6+j%11,1,'#90ecff'); r(x+4,y+1,4,1,'#fff8ff');
+    }
+  }
+  return { image, back, platforms, terrain, water };
+}

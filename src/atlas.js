@@ -1,3 +1,4 @@
+import { ARENAS } from './arenas.js';
 import { Sheet } from './pixels.js';
 
 // Source PNGs are embedded at build time. No downloads, interpolation or palette
@@ -6,6 +7,7 @@ export const guards = { john: 'Bowers', thomas: 'Brooklyn', maddy: 'Maddy', chri
 export const directions = ['Left', 'Right'];
 export const guardKey = (kind, dir) => 'guard/' + guards[kind] + '-' + directions[+(dir > 0)];
 export const files = Object.keys(guards).flatMap(kind => [-1, 1].map(dir => guardKey(kind, dir)));
+for (const key of Object.keys(ARENAS)) if (key !== 'quad') files.push('arenas/' + key);
 export const sheets = new Map();
 export function install(key, w, h, rgba) {
   const s = new Sheet(w, h);

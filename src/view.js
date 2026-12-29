@@ -1,8 +1,10 @@
 // Draws everything onto one small canvas of real pixels, which the page then scales by a whole number.
-import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawLectern, drawWheel, drawCap, drawSloth, drawPaper, drawEraser, selectArt, FRAME, TAGS } from './sprites.js';
+import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawLectern, drawWheel, drawCap, drawSloth, drawPaper, drawEraser, selectArt, FRAME } from './sprites.js';
 import { paintQuad, paintBalcony, FLOOR, ORIGIN } from './quad2d.js';
 import { Sheet, hex } from './pixels.js';
-import { STAGE } from './sim.js';
+import { STAGE, platformsAt, riverAt } from './arenas.js';
+import { tagColor } from './seats.js';
+import { landscape } from './landscape.js';
 
 export const W = 576, H = 324, PX = 52; // PX: pixels per metre
 const GROUND = 262, FAR = 0.45;
@@ -38,7 +40,9 @@ export function createView(canvas) {
   const put = (img, x, y, flip = false) => { x = Math.round(x); y = Math.round(y); if (flip) { g.save(); g.translate(x + img.width, y); g.scale(-1, 1); g.drawImage(img, 0, 0); g.restore(); } else g.drawImage(img, x, y); };
   const body = (img, sx, sy) => put(img, sx - FRAME.x, sy - FRAME.y);
 
-  function scenery() {
+  const land = landscape({g, W, H, PX, X, Y, rect, disc, picture});
+  function scenery(key = 'quad') {
+    if (key !== 'quad') { land.back(key, cam, ox, oy); return; }
     const bx = Math.round(W / 2 - 240 - cam.x * FAR + ox), by = Math.round(GROUND - FLOOR + cam.y * FAR + oy);
     g.drawImage(back, bx - ORIGIN.x, by - ORIGIN.y);
     for (const [x, y, k] of quad.lights) { const on = (Math.floor(time / 22) + k) % 2; rect(bx + x, by + y, 2, 2, k ? (on ? '#f8d848' : '#b07820') : on ? '#c070f8' : '#6830a8'); if (on) rect(bx + x, by + y, 1, 1, '#f8f0f8'); }
@@ -50,6 +54,25 @@ export function createView(canvas) {
       for (const q of [x - half + 9, x + half - 11]) for (let j = y - 1; j >= 0; j -= 4) { const o = (y - j >> 2) & 1; rect(q + o + jig, j - 2, 2, 3, '#101018'); rect(q + o + jig, j - 2, 1, 2, '#687898'); }
       g.drawImage(balcony, Math.round(x - half), y - 1);
     }
+  }
+  function stage(m) {
+    scenery(m.arena);
+    if (m.arena === 'quad') balconies(m.platforms, fx.some(e => e.type === 'bell'));
+    else { land.platforms(m); land.terrain(m); }
+  }
+  // Bake the six thumbnails from actual collision layouts. No separate
+  // preview art to go stale if a platform moves.
+  function demo(arena, frame) {
+    still();
+    const m = { arena, frame, platforms: platformsAt(frame, arena), river: riverAt(frame) };
+    stage(m);
+    if (arena === 'castle') land.water(m);
+  }
+  function preview(arena) {
+    demo(arena, arena === 'massanutten' ? 68 : arena === 'court' ? 80 : 0);
+    const c = document.createElement('canvas');
+    c.width = 288; c.height = 162; c.getContext('2d').drawImage(canvas,0,0,288,162);
+    return c.toDataURL();
   }
   const snowfall = () => { for (const f of flakes) { const y = (f.y + time * f.v + cam.y) % H, x = (f.x + Math.sin((time + f.x * 9) / 70) * 5 - cam.x * 0.8 + W * 4) % W; rect(x, (y + H) % H, 1, 1, f.v > 0.6 ? '#f8f8f8' : '#a8b8e0'); } };
 
@@ -66,10 +89,10 @@ export function createView(canvas) {
       else if (e.type === 'jump') { spray(6, e.x, e.y + 0.03, SNOW, 1, 14); if (f && f.jumps === 0) add('ring', e.x, e.y + 0.1, 12); }
       else if (e.type === 'slam') { spray(26, e.x, e.y + 0.05, SNOW, 3, 26, { up: 1.6 }); shake = 5; }
       else if (e.type === 'block') { add('spark', e.x, e.y, 8, { size: 9, cool: true }); }
-      else if (e.type === 'break') { spray(34, e.x, e.y + 1, ['#f8f8f8', TAGS[f.kind][actors[e.slot].look]], 3.4, 34, { size: 3 }); shake = 6; }
+      else if (e.type === 'break') { spray(34, e.x, e.y + 1, ['#f8f8f8', tagColor(actors[e.slot])], 3.4, 34, { size: 3 }); shake = 6; }
       else if (e.type === 'counter') { add('glint', e.x + f.face * 0.2, e.y + 1.75, 18); shake = 2; }
       else if (e.type === 'swing' && e.move === 'down') spray(8, e.x, e.y + 0.04, SNOW, 1.8, 16, { up: 0.7 });
-      else if (e.type === 'ko') { const side = Math.abs(e.x) > STAGE.blast.x - 0.5; add('ko', e.x, e.y, 40, { dx: side ? -Math.sign(e.x) : 0, dy: side ? 0 : e.y < 0 ? 1 : -1, c: TAGS[f.kind][actors[e.slot].look] }); shake = 9; }
+      else if (e.type === 'ko') { const side = Math.abs(e.x) > STAGE.blast.x - 0.5; add('ko', e.x, e.y, 40, { dx: side ? -Math.sign(e.x) : 0, dy: side ? 0 : e.y < 0 ? 1 : -1, c: tagColor(actors[e.slot]) }); shake = 9; }
       else if (e.type === 'bell') add('bell', 0, 0, 90);
     }
   }
@@ -97,7 +120,7 @@ export function createView(canvas) {
 
   function drawActor(a, f, m) {
     if (f.state === 'gone') return;
-    const x = X(f.x), y = Y(f.y), tag = TAGS[a.kind][a.look], v = f.move;
+    const x = X(f.x), y = Y(f.y), tag = tagColor(a), v = f.move;
     const under = f.ground ? f.y : Math.abs(f.x) < STAGE.half ? Math.max(0, ...m.platforms.filter(p => Math.abs(f.x - p.x) < p.half && p.y <= f.y + 0.05).map(p => p.y)) : null;
     if (under !== null) { const w = Math.round(28 - Math.min(16, (f.y - under) * 6)), sy = Y(under); g.fillStyle = '#403850'; for (let j = -2; j <= 2; j++) for (let i = -w; i <= w; i++) if ((i / w) ** 2 + (j / 2.5) ** 2 < 1 && (i + j & 1) === 0) g.fillRect(x + i, sy + j, 1, 1); }
     if (f.state === 'respawn') { rect(x - 30, y, 60, 7, '#101018'); rect(x - 29, y + 1, 58, 3, '#f8f8f8'); rect(x - 29, y + 4, 58, 2, tag); }
@@ -157,7 +180,7 @@ export function createView(canvas) {
   function markers(m) {
     m.fighters.forEach((f, i) => {
       if (f.state === 'gone') return; const x = X(f.x), y = Y(f.y + 1); if (x > -14 && x < W + 14 && y > -30 && y < H + 24) return;
-      const cx = Math.max(24, Math.min(W - 24, x)), cy = Math.max(24, Math.min(H - 70, y)), a = actors[i]; disc(cx, cy, 21, '#101018'); disc(cx, cy, 19, TAGS[a.kind][a.look]); disc(cx, cy, 17, '#384060');
+      const cx = Math.max(24, Math.min(W - 24, x)), cy = Math.max(24, Math.min(H - 70, y)), a = actors[i]; disc(cx, cy, 21, '#101018'); disc(cx, cy, 19, tagColor(a)); disc(cx, cy, 17, '#384060');
       g.save(); g.beginPath(); g.arc(cx, cy, 17, 0, 7); g.clip(); put(face(a.kind, a.look), cx - 22, cy - 25); g.restore();
     });
   }
@@ -174,20 +197,29 @@ export function createView(canvas) {
   const big = (a, x, base, flip) => { const p = art(a.kind, a.look); put(p, x - p.width / 2, base - p.height, flip && ['john', 'will'].includes(a.kind)); };
   const still = () => { cam = { x: 0, y: 0 }; ox = oy = 0; };
   return {
-    setFighters, handle, W, H, warm,
+    setFighters, handle, W, H, warm, preview,
+    artwork: (kind,look) => art(kind,look).toDataURL(),
     portrait: (kind, look) => face(kind, look).toDataURL(),
     // Screen position in canvas pixels, for name tags.
     project: (x, y) => [X(x), Y(y)],
     match(m, dt) {
-      const ticks = dt * 60; time += ticks; aim(m, ticks); scenery(); balconies(m.platforms, fx.some(e => e.type === 'bell'));
+      const ticks = dt * 60; time += ticks; aim(m, ticks); stage(m);
       const order = m.fighters.map((f, i) => [f, i]).sort((a, b) => (a[0].state === 'attack') - (b[0].state === 'attack')); for (const [f, i] of order) drawActor(actors[i], f, m);
-      drawShots(m); effects(ticks); snowfall(); markers(m); warm(3);
+      drawShots(m); if (m.river) land.water(m); effects(ticks); snowfall(); markers(m); warm(3);
     },
-    menu(dt) {
-      time += dt * 60; still(); scenery(); snowfall(); const left = actors.find(a => a.slot === 0), right = actors.find(a => a.slot === 1);
-      if (left) big(left, 118, H - 28, false); if (right) big(right, W - 118, H - 28, true); warm(8);
+    menu(dt, arena, tile) {
+      time += dt * 60;
+      if (tile) {
+        // Preview the same routes as play, with long waits shortened.
+        const frame = Math.floor(time * (arena === 'quad' ? 2.5 : 1));
+        const cycle = arena === 'quad' ? Math.floor(frame/360)*1220 + 860 + frame%360 :
+          arena === 'castle' ? 600 + frame%480 : frame;
+        demo(arena,cycle); snowfall();
+        tile.getContext('2d').drawImage(canvas,0,0,288,162);
+      } else { still(); scenery(arena); snowfall(); }
+      warm(6);
     },
-    win(m, dt) { time += dt * 60; still(); scenery(); const a = actors[m.winner]; if (a) big(a, 130, H - 14, false); snowfall(); },
+    win(m, dt) { time += dt * 60; still(); scenery(m.arena); const a = actors[m.winner]; if (a) big(a, 130, H - 14, false); snowfall(); },
     redraw() {},
   };
 }

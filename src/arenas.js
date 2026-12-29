@@ -1,0 +1,54 @@
+// Arena geometry is sampled in simulation time. Keep each platform's index
+// stable for the entire match, including when it changes direction.
+export const ARENAS = {
+  quad: { name: 'JMU Quad', type: 'Balconies', tip: 'The bell signals a shift in the balconies.' },
+  massanutten: { name: 'Massanutten', type: 'Chairlift', tip: 'Ride the lifts uphill or drop onto a passing rival.' },
+  western: { name: 'Western Slope', type: 'Open ridge', tip: 'One open ridge. Make every landing count.' },
+  oldtown: { name: 'Old Town', type: 'Porches', tip: 'Two fixed porch roofs. A good place to learn.' },
+  court: { name: 'Court Square', type: 'Pendulum', tip: 'Ride the swinging clock across the square.' },
+  castle: { name: 'Kids Castle', type: 'Blacks Run', tip: 'When Blacks Run rises, jump to the drawbridge.' },
+};
+
+export const STAGE = {
+  half: 5.1,
+  spawns: [-3.1, 3.1, -1.1, 1.1],
+  blast: { x: 11, top: 9.2, bottom: -5 },
+  balcony: 1.05, hold: 17 * 60, warn: 90, travel: 200,
+  layouts: [[[-3.1, 2.2], [3.1, 2.2]], [[-1.5, 2.1], [1.5, 3.7]], [[-5.5, 1.3], [5.5, 1.3]], [[1.5, 3.7], [-1.5, 2.1]]],
+};
+const ease = t => t * t * (3 - 2 * t);
+const deck = (x, y, half) => ({ x, y, half });
+const TAU = Math.PI * 2;
+
+export const FLOOD = { period: 1080, warn: 660, rise: 780, fall: 1008, ramp: 72 };
+export function riverAt(frame) {
+  const { period, warn, rise, fall, ramp } = FLOOD, t = frame % period;
+  const height = ease(Math.max(0, Math.min(1, (t - rise) / ramp, (period - t) / ramp)));
+  return { warning: t >= warn && t < rise, height, direction: Math.floor(frame / period) % 2 ? -1 : 1 };
+}
+
+export function platformsAt(frame, arena = 'quad') {
+  switch (arena) {
+    case 'western': return [];
+    case 'oldtown': return [deck(-3.25, 1.81, 1.48), deck(3.25, 1.81, 1.48)];
+    case 'massanutten': {
+      // Separate cables, counterbalanced. Both lifts pass the start marks
+      // together and exchange the high ground every 4.5 seconds.
+      const u = Math.sin(frame * TAU / 540);
+      return [deck(-3.1 + u * 1.85, 2.03 + u * 1.02, 0.94),
+              deck(3.1 - u * 1.85, 2.03 - u * 1.02, 0.94)];
+    }
+    case 'court': {
+      const a = 0.86 * Math.sin(frame * TAU / 425);
+      return [deck(4.6 * Math.sin(a), 6.08 - 4.6 * Math.cos(a), 1.25)];
+    }
+    case 'castle': return [deck(-3.23, 2.12, 0.95), deck(3.23, 2.12, 0.95),
+      deck(0, 1.06 + riverAt(frame).height * 1.92, 1.48)];
+    case 'quad': {
+      const span = STAGE.hold + STAGE.travel, n = Math.floor(frame / span), t = ease(Math.max(0, frame % span - STAGE.hold) / STAGE.travel);
+      const from = STAGE.layouts[n % STAGE.layouts.length], to = STAGE.layouts[(n + 1) % STAGE.layouts.length];
+      return from.map((a, i) => { const b = to[i], s = Math.sin(frame / 150) * (i ? 1 : -1); return deck(a[0] + (b[0] - a[0]) * t + s * 0.3, a[1] + (b[1] - a[1]) * t + s * 0.16, STAGE.balcony); });
+    }
+    default: throw new RangeError('Unknown arena ' + arena);
+  }
+}

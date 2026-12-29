@@ -16,7 +16,8 @@ const shot = name => page.screenshot({path:'artifacts/'+name+'.png'});
 async function choose(...names) {
   for (const [i,name] of names.entries()) {
     const slot = page.locator('.slot').nth(i);
-    for (let n=0; n<5 && await slot.locator('b').textContent()!==name; n++) await slot.locator('button').click();
+    await slot.locator('.whoPick').click();
+    await page.click('#'+name.toLowerCase());
     assert.equal(await slot.locator('b').textContent(),name);
   }
   await page.waitForTimeout(100);
@@ -85,7 +86,7 @@ try {
   await page.goto(pathToFileURL('Valley Brawlers.html').href);
   await state('menu');
   await page.addStyleTag({content:'.inspect #pause,.inspect #call{display:none!important}'});
-  await page.selectOption('.slot:nth-child(2) select', 'keys2');
+  await page.selectOption('.slot:nth-child(2) .source', 'keys2');
   await choose('John','Thomas');
   await reset();
   await shot('guards');
