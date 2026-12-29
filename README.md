@@ -23,7 +23,7 @@ From John, press S and then A to select Phil. His dark red FSU cap and orange-la
 
 ### Kris, The Birdwatcher
 
-From John, tap W to wrap upward to Kris, or click **Kris >** above the grid. Press Enter to fight. The Basenjis share her shield, damage and lives. The tricolor takes the lead when she faces left and the red dog when she faces right. Both wait on the platform when she grabs a ledge.
+From John, tap E or W to select Kris, or click **More >** and choose her stance. Press Enter to fight. The Basenjis share her shield, damage and lives. The tricolor takes the lead when she faces left and the red dog when she faces right. They walk, sniff and keep watch on their own. An attack interrupts them immediately. Both wait on the platform when she grabs a ledge.
 
 Use F on the left keyboard to direct the dogs. Hold a direction and F on the ground to charge a pounce. Try Up to catch a jumper or Down to sweep both sides. In the air, Down sends a dog diving.
 
@@ -34,6 +34,17 @@ Use F on the left keyboard to direct the dogs. Hold a direction and F on the gro
 | W + G | Double Bound | Leap between the two dogs to recover. |
 | S + G | Roundup | The dogs run apart, turn and spring inward. Each rival can be hit once. |
 
+### Kellie, The Archaeologist
+
+From John, press E then D to select Kellie. Press Enter to fight. Use F for a quick trowel jab. Hold a direction and F on the ground to charge a bigger strike.
+
+| Left keyboard | Move | Use |
+|---|---|---|
+| G | Whip Crack | The tip hits for 12% and launches a rival sideways. An inner hit does 6%. Duck or shield to avoid it. |
+| A or D + G | Trowel Toss | Throw a spinning trowel over a shallow arc. Only one can fly at a time. |
+| W + G | Rope Ascent | Climb back from below the ledge. Aim carefully as you fall afterward. |
+| S + G | Test Pit | Dig at a nearby rival’s feet to launch them upward with a burst of soil and pottery. |
+
 ## Adding fighters
 
 1. Register a lowercase ID and move data in `src/fighters.js`. Phil shows the power animation profile. Use the default profile for the quicker set. Define a name, title, short tip, color, stats, four specials, normals and any counter response. The roster order comes from this registry. Define unique effects and CPU tactics in `src/view.js`, `src/sim.js` and `src/cpu.js` as needed.
@@ -42,7 +53,7 @@ Use F on the left keyboard to direct the dogs. Hold a direction and F on the gro
 
 ## Build and review
 
-- `node tests/kris.mjs` checks her roster card, portrait, movements, ledge, all 12 attacks facing both ways, and results in Chrome.
+- `node tests/kris.mjs` and `node tests/kellie.mjs` check selection, controls, movements, ledges, all 12 attacks facing both ways and results in Chrome. The Kris run also captures the dogs roaming and attacking on a turn and at the edges.
 - `node tests/phil.mjs` captures the four specials from both sides in Chrome. `node tests/growth.mjs` tests a larger in-memory roster, including an incomplete final page. No test fighters go into the game.
 - Run `node tests/arenas.mjs` for keyboard, camera, level, stage and simulated gamepad tests in Chrome. `node tests/tour.mjs` runs a seeded CPU tournament and compares opening pressure. Neither test measures human enjoyment.
 - Run `npm ci` and `npm run build` to rebuild the single HTML file.
@@ -54,7 +65,8 @@ Use F on the left keyboard to direct the dogs. Hold a direction and F on the gro
 
 - `src/sim.js` runs at 60 ticks per second. `src/fighters.js` defines move data. Drawing positions and cell dimensions have no effect on the hitboxes.
 - `art/guard` holds separate 128 × 128 directional stances. `art/actions` holds frame-by-frame PNGs for each fighter and direction, with extra capless sheets for Thomas. Each grid is eight columns of 176 × 168 cells with foot origin (88, 144). Read across, then down, in `allPoses(kind)` order from `src/sprites.js`. The first four slots correspond to idle. Capped idles use the separate guard assets directly.
-- `art/select` contains Chris, Will, Maddy, Phil and Kris. John and Thomas keep the original portraits in `src/art.js`. The original WebP files and their extractor remain in `art/`. The [art notes](art/prompts.md) describe the sources and prompts.
+- `art/select` contains Chris, Will, Maddy, Phil, Kris and Kellie. John and Thomas keep the original portraits in `src/art.js`. The original WebP files and their extractor remain in `art/`. The [art notes](art/prompts.md) describe the sources and prompts.
+- `src/pack.js` advances the dogs once per game tick. Each has a separate 24-pose sheet in `art/actions`. The lead dog moves from its current position into the strike during startup. `src/field.js` connects Kellie’s hand to the whip and rope and animates the trowel and dig effects.
 - `src/atlas.js` lists the PNGs embedded by `build.mjs`. The game decodes them before selection. The stage, camera and menus live in `src/quad2d.js`, `src/view.js` and `src/main.js`.
 - [Arena art notes and prompts](art/arenas/prompts.md) cover the five new backgrounds. Layouts and collision paths live in `src/arenas.js`, foreground art in `src/landscape.js`, and the selection screen in `src/lobby.js`.
 - Press Start 2P uses the SIL Open Font License 1.1. The license is included in the game file.

@@ -34,5 +34,17 @@ Original OpenAI imagegen artwork based on John's photos of Kris and each dog. Th
 
 - Group portrait prompt. Close head-and-shoulders pixel portrait, Kris in the center, silver hair, warm smile, round tortoiseshell glasses, rose cable-knit sweater and binoculars. The two Basenjis nestle against her cheeks. Keep the ears and both collars visible.
 - Guard and action prompts. One complete right-facing fighter at 120 pixels tall. Indigo jeans and brown trail boots. Keep the same glasses, hair, outfit and binoculars through the run cycle, jumps, landings, shield, hurt, ledge, rolls, tumbles and celebration. Grounded and airborne commands point forward, up, down and to either side. Special poses include watching through binoculars and whistling to bring the dogs in.
-- Draw each dog separately in a four-by-four grid facing right. Black and tan with white socks and blue collar, or cinnamon with white blaze and lavender-pink collar. Upright ears, lean legs and tightly curled tail. Four alert and anticipation drawings, four gallop phases, forward pounce, upward reach, dive and low dash, then airborne tuck, fall, brace and sit. The tricolor occupies the first four rows of actions/basenjis.png, the red the next four. Each 80-pixel cell anchors at (40,76).
+- Draw each dog separately in a four-by-four grid facing right. Black and tan with white socks and blue collar, or cinnamon with white blaze and lavender-pink collar. Upright ears, lean legs and tightly curled tail. Four alert and anticipation drawings, four gallop phases, forward pounce, upward reach, dive and low dash, then airborne tuck, fall, brace and sit. The first four rows of each dog’s own sheet preserve these poses. The original combined sheet actions/basenjis.png is retained as a source only. Each 80-pixel cell anchors at (40,76).
 - Draw six wing positions for one bright red cardinal, pointed crest and black mask, side view. Align its body across six 48 by 64 cells.
+
+### Individual walks and idle poses — 2026-12-29
+
+Use each dog's original drawings as references for its own OpenAI imagegen sheet. Keep the proportions, pointed ears, white markings, collar and tight tail curl through four phases of a walking gait. Add nose-down sniffing, catching a scent, head tilted and a lifted front paw. Register the drawings to the same paw line as the run. The new frames form rows five and six of actions/tricolor.png and actions/red.png. Each file supplies one independently moving dog.
+
+## Kellie — 2026-12-29
+
+Original OpenAI imagegen artwork for this game, using John's family photo and the existing guard and action layouts. Only the finished pixel assets are included.
+
+- Portrait and stance. A smiling archaeologist with long chestnut brown hair, black upswept rectangular glasses, small white stud earrings, a brown fedora with a dark band, a fitted leather field jacket, cream shirt, turquoise neckerchief, khaki cargo pants, belt pouch, leather gloves and lace-up boots. Give her a small excavation trowel and a coiled leather whip in the selection portrait.
+- Pose sheets. Keep the same face, hat, glasses, scarf and outfit through run, jump, crouch, shield, roll, ledge, damage, tumble and victory. Draw trowel jabs, a low sweep, an overhead strike and airborne attacks. Separate the windup, release and recovery of a long lash, spinning throw, overhead rope pull and kneeling dig. Align the grips with the animated props.
+- Tools. A wood-handled triangular steel trowel for the spinning projectile. Three bursts of loose earth, pebbles and turquoise pottery pieces for the excavation. The game animates the leather lash and rope in src/field.js.

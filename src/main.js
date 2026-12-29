@@ -126,7 +126,7 @@ function frame(now) {
 }
 
 $('fight').onclick = $('again').onclick = startMatch; $('change').onclick = $('quit').onclick = openMenu; $('resume').onclick = pause;
-$('how').onclick = () => { movePage(0); $('controls').hidden = false; $('menu').inert=true; $('close').focus(); }; $('close').onclick = () => { $('controls').hidden = true; $('menu').inert=false; $('how').blur(); };
+$('how').onclick = () => { movePage(lobby.page); $('controls').hidden = false; $('menu').inert=true; $('close').focus(); }; $('close').onclick = () => { $('controls').hidden = true; $('menu').inert=false; $('how').blur(); };
 $('mute').onclick = () => { $('mute').textContent = 'Sound: ' + (toggleMute() ? 'off' : 'on'); };
 let showing=0;
 function movePage(index) {

@@ -14,6 +14,11 @@ export function play(e) {
   switch (e.type) {
     case 'hit': { const p = Math.min(1, e.power / 18); noise(0.5 + p * 0.5, 0.08 + p * 0.12, 1800 - p * 900, 'lowpass', 1, 200); tone(0.5 + p * 0.6, 0.12 + p * 0.22, 190 - p * 60, 42); if (p > 0.7) noise(0.35, 0.4, 3000, 'highpass', 1, 700); break; }
     case 'swing': noise(0.16, 0.13, 700, 'bandpass', 1.4, 2200); break;
+    case 'whip':
+      noise(0.7, 0.065, 5300, 'highpass', 1.3, 1100);
+      tone(0.32, 0.057, 780, 115, 'triangle');
+      break;
+    case 'dig': noise(0.42, 0.24, 650, 'lowpass', 1.3, 155); break;
     case 'throw':
       if (e.projectile === 'cardinal') {
         tone(0.10, 0.15, 1700, 3250);

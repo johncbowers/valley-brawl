@@ -2,14 +2,16 @@
 import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawLectern, drawWheel, drawCap, drawSloth, drawPaper, drawEraser, selectArt, FRAME } from './sprites.js';
 import { paintQuad, paintBalcony, FLOOR, ORIGIN } from './quad2d.js';
 import { Sheet, hex } from './pixels.js';
-import { STAGE, platformsAt, riverAt } from './arenas.js';
+import { STAGE, platformsAt, riverAt, PX } from './arenas.js';
 import { tagColor } from './seats.js';
 import { sheets } from './atlas.js';
+import { fieldKit } from './field.js';
 import { companions } from './pack.js';
 import { mathEffects } from './geometry.js';
 import { landscape } from './landscape.js';
 
-export const W = 576, H = 324, PX = 52; // PX: pixels per metre
+export const W = 576, H = 324;
+export { PX };
 const GROUND = 262, FAR = 0.45;
 const css = n => '#' + n.toString(16).padStart(6, '0'), snap = c => css(hex(c));
 
@@ -43,18 +45,19 @@ export function createView(canvas) {
   const put = (img, x, y, flip = false) => { x = Math.round(x); y = Math.round(y); if (flip) { g.save(); g.translate(x + img.width, y); g.scale(-1, 1); g.drawImage(img, 0, 0); g.restore(); } else g.drawImage(img, x, y); };
   const body = (img, sx, sy) => put(img, sx - FRAME.x, sy - FRAME.y);
 
-  const dogs = picture(sheets.get('actions/basenjis'));
+  const dogs = ['tricolor', 'red'].map(id => picture(sheets.get('actions/' + id)));
   const cardinal = picture(sheets.get('actions/cardinal'));
   function pack(g, f, x, y) {
     companions(f, time, PX).forEach(({ pose, x:dx, y:dy, dir }, i) => {
       g.save();
       g.translate(Math.round(x + dx), Math.round(y + dy));
       g.scale(dir, 1);
-      g.drawImage(dogs, pose % 4 * 80, (i * 4 + (pose >> 2)) * 80, 80, 80, -40, -76, 80, 80);
+      g.drawImage(dogs[i], pose % 4 * 80, (pose >> 2) * 80, 80, 80, -40, -76, 80, 80);
       g.restore();
     });
   }
 
+  const kit = fieldKit({ g, rect, star, tools: picture(sheets.get('actions/trowel')), soil: picture(sheets.get('actions/pit')) });
   const math = mathEffects({disc,rect});
   const coffee = picture(sheets.get('actions/espresso'));
   const puff = (x,y,i) => g.drawImage(coffee,i*64,64,64,64,Math.round(x)-32,Math.round(y)-60,64,64);
@@ -164,6 +167,7 @@ export function createView(canvas) {
     // On the ledge, hang by the hands rather than standing at the feet.
     if (blink) g.globalAlpha = 0.58;
     body(sprite(a.kind, a.look, pose, f.face), x + jolt, y + (f.state === 'ledge' ? 32 : 0));
+    if (a.kind === 'kellie' && v?.prop) kit.effect(f, pose, x + jolt, y);
     if (a.kind === 'kris') pack(g, f, x + jolt, y);
     if (blink) g.globalAlpha = 1;
     if (v?.shoot==='packing' && f.t<=v.startup) {
@@ -193,7 +197,8 @@ export function createView(canvas) {
   function drawShots(m) {
     for (const s of m.shots) {
       const x = X(s.x), y = Y(s.y);
-      if (s.type === 'packing') math.flight(x,y,s);
+      if (s.type === 'trowel') kit.toss(s, x, y);
+      else if (s.type === 'packing') math.flight(x,y,s);
       else if (s.type === 'cardinal') {
         g.save();
         g.translate(x, y);

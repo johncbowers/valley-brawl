@@ -78,6 +78,7 @@ export function poseFor(f, time) {
   const loop = (name, t = time) => { const [hold, list] = LOOPS[name]; return list[Math.floor(Math.max(0, t) / hold) % list.length]; };
   if (f.state === 'attack') {
     const v = f.move, a = MOVES[f.kind][f.moveId], pick = (list, k) => list[Math.max(0, Math.min(list.length - 1, Math.floor(k * list.length)))], t = f.t - v.startup;
+    if (v.prop === 'whip' && t > -4 && t <= 0) return a.h[0];
     if (t <= 0) return pick(a.w, f.t / v.startup);
     if (f.kind === 'kris' && v.dash && t > 3 && t <= v.active) return loop('run', (t - 1) * 5 / 3);
     if (v.shoot === 'sloth' && t > v.active) return a.r[0];
@@ -124,10 +125,11 @@ export function drawPortrait(kind, look, size = 48, zoom = 1.4) {
     return face;
   }
   const guard = sheets.get(guardKey(kind, 1)), k = EXTRA[kind][look].dye;
-  const scale = zoom * (kind === 'john' ? 0.92 : 0.86);
+  const scale = zoom * (kind === 'john' ? 0.92 : kind === 'kellie' ? 0.78 : 0.86);
+  const [centerX,centerY] = kind === 'kellie' ? [65,25] : [61,22];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const u = Math.floor((x - size / 2) / scale + 61);
-    const v = Math.floor((y - size / 2) / scale + 22);
+    const u = Math.floor((x - size / 2) / scale + centerX);
+    const v = Math.floor((y - size / 2) / scale + centerY);
     face.set(x, y, guard.get(u, v));
   }
   return k ? dyed(face, k) : face;

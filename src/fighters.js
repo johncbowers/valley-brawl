@@ -127,6 +127,28 @@ Object.assign(FIGHTERS, {
       dspecial: hit(16, 13, 21, 9, 79, 6, 6.7, [[1.47, 0.55, 0.4], [-1.47, 0.55, 0.4]], { spread: true, converge: true }),
     },
   },
+  kellie: {
+    name: 'Kellie', title: 'The Archaeologist', accent: '#28c9ca', style: 'power',
+    tip: 'Aim for the tip of the whip. Dig under a close rival.',
+    weight: 98, run: 7.1, air: 6, jump: 11.9, gravity: 30, fall: 14,
+    specials: ['Whip Crack', 'Trowel Toss', 'Rope Ascent', 'Test Pit'],
+    moves: {
+      jab:  hit(4, 3, 10, 4, 58, 4, 2.3, [[0.8, 1.28, 0.38]]),
+      side: hit(11, 5, 18, 13, 38, 7, 9, [[0.66, 1.24, 0.45], [1.24, 1.28, 0.39]], { charge: true, lunge: 2.3 }),
+      up:   hit(8, 5, 18, 11, 84, 7, 9, [[0.38, 2.1, 0.54]], { charge: true }),
+      down: hit(7, 6, 16, 9, 29, 6, 7.1, [[0.42, 0.3, 0.4], [1, 0.25, 0.34]], { charge: true }),
+      nair: hit(6, 8, 10, 8, 52, 5, 5.5, [[0.65, 0.86, 0.44], [-0.65, 0.86, 0.44]], { spread: true }),
+      fair: hit(8, 4, 14, 10, 41, 6, 7.5, [[0.93, 1, 0.47]]),
+      uair: hit(6, 5, 13, 9, 84, 6, 7.5, [[0.24, 2.04, 0.51]]),
+      dair: hit(12, 6, 16, 11, -75, 6, 6.9, [[0.08, -0.09, 0.46]]),
+      nspecial: hit(14, 5, 22, 6, 53, 4.8, 4.4,
+        [[1.12, 1.4, 0.27], [1.78, 1.45, 0.25], [2.45, 1.48, 0.24], [3.12, 1.49, 0.25]],
+        { prop: 'whip', tipHit: { dmg: 12, angle: 34, base: 6.6, growth: 8.1 } }),
+      sspecial: hit(13, 7, 18, 0, 0, 0, 0, [], { shoot: 'trowel', limit: 1 }),
+      uspecial: hit(7, 18, 7, 7, 82, 5.8, 6, [[0.2, 2.04, 0.47]], { rise: 15.3, helpless: true, prop: 'rope' }),
+      dspecial: hit(12, 9, 21, 11, 79, 6.8, 8, [[0.49, 0.3, 0.48], [1.17, 0.56, 0.45]], { prop: 'dig' }),
+    },
+  },
 });
 
 export const KINDS = Object.keys(FIGHTERS);

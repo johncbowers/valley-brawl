@@ -42,6 +42,12 @@ export function createLobby(view, face, start) {
     tile.id=k;
     tile.style.setProperty('--accent',FIGHTERS[k].accent || '#5771bc');
     tile.innerHTML='<img alt="">'; tile.firstChild.src=face({kind:k,look:0});
+    // Two fighters on the last page can each show a full battle stance.
+    const lastCount = kinds.length % PAGE;
+    if (lastCount === 2 && i >= kinds.length-2) {
+      tile.classList.add('duo');
+      tile.firstChild.src = pictures['stance-'+k+'0'] ||= view.stance(k,0);
+    }
     // A lone fighter on the last page has room for the in-game stance and moves.
     if (i === kinds.length - 1 && i % PAGE === 0) {
       tile.classList.add('showcase');
@@ -96,10 +102,12 @@ export function createLobby(view, face, start) {
     $('pageNav').hidden=pages(kinds.length)===1;
     $('pageNo').textContent=(page+1)+'/'+pages(kinds.length);
     const nextIndex = (page + 1) * PAGE;
-    $('nextFaces').textContent = nextIndex === kinds.length - 1 ? FIGHTERS[kinds[nextIndex]].name + ' >' : '>';
+    $('grid').classList.toggle('duoPage', kinds.length-page*PAGE === 2);
+    $('nextFaces').textContent = nextIndex === kinds.length - 1 ? FIGHTERS[kinds[nextIndex]].name + ' >' :
+      nextIndex < kinds.length ? 'More >' : '>';
     if(key!==lastProfile) {
       const tile = tiles[slot.cursor].tile;
-      if (tile.classList.contains('showcase'))
+      if (tile.classList.contains('showcase') || tile.classList.contains('duo'))
         tile.firstChild.src=pictures['stance-'+key] ||= view.stance(focus.kind, focus.look);
       const art=$('portrait'); art.classList.remove('enter');
       art.src=pictures[key] ||= view.artwork(focus.kind,focus.look);
@@ -337,6 +345,7 @@ export function createLobby(view, face, start) {
   return {
     open:reconnect, chosen, controllers, animate,
     get arena(){return arena;},
+    get page(){return pageOf(slots[active].cursor);},
     get modal(){return !$('stages').hidden || !$('controls').hidden;},
   };
 }

@@ -9,6 +9,7 @@ export const ARENAS = {
   castle: { name: 'Kids Castle', type: 'Blacks Run', tip: 'When Blacks Run rises, jump to the drawbridge.' },
 };
 
+export const PX = 52; // native sprite pixels per metre
 export const STAGE = {
   half: 5.1,
   spawns: [-3.1, 3.1, -1.1, 1.1],

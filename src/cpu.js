@@ -34,6 +34,15 @@ function signature(me, foe, dir, dist, dy, shots, r) {
       if (dist > 2.05 && dist < 4.55 && r < 0.43 && !active('sloth')) return { x: dir };
       if (dist > 0.8 && dist <= 2.05 && facing && r < 0.3) return {};
       break;
+    case 'kellie': {
+      // Lead the opponent by one whip windup. Running straight into
+      // Kellie should prompt a short trowel strike instead.
+      const landing = dist + dir * foe.vx * me.spec.moves.nspecial.startup / 60;
+      if (facing && landing > 2.15 && landing < 3.69 && !foe.crouch && r < 0.67) return {};
+      if (dist > 3.7 && dist < 8.3 && r < 0.36 && !active('trowel')) return { x: dir };
+      if (facing && me.ground && dist > 0.6 && dist < 1.63 && r < 0.17) return { y: -1 };
+      break;
+    }
     case 'kris':
       if (dist > 0.95 && dist < 2 && me.ground && r < 0.17) return { y: -1 };
       if (dist > 1.8 && dist < 3.85 && dash && (r < 0.37 || active('cardinal'))) return { x: dir };
@@ -106,6 +115,10 @@ export function createCpu(level = 'Easy', random = Math.random) {
         ready = m.frame + (me.kind === 'chris' && !move.x ? 40 : 68);
         return tap({ ...move, special: true });
       }
+    }
+    if (sure && me.kind === 'kellie' && me.ground && Math.abs(dy)<0.9) {
+      if (dist > 1.1 && dist < 1.92) return tap({ x: dir, attack: true });
+      if (dist < 0.8 && me.face !== dir) return tap({ x: dir, y: -1, attack: true });
     }
     // Kris can commit earlier at the edge of a pounce. Catch roll-throughs
     // with her two-sided low attack instead of pointing the wrong way.

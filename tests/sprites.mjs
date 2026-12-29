@@ -58,4 +58,19 @@ grid('hands',hands,4,w,h,2);
 grid('cap-sequence',toss,6,w,h,2);
 grid('props',Object.keys(guards).flatMap(k=>[0,1,2,3].map(l=>drawPortrait(k,l))).concat(
   [drawLectern(),drawWheel(0),drawCap(0),drawCap(1),drawCap(2),drawPaper(0),drawSloth(0),drawSloth(1),drawSloth(2)]),8,62,62,2);
-console.log(total+' cells checked in both directions. All guards match, no clipping.');
+let dogCells=0;
+for (const coat of ['tricolor','red']) {
+  const dog=sheets.get('actions/'+coat);
+  assert.deepEqual([dog.w,dog.h],[4*80,6*80]);
+  for(let id=0;id<24;id++){
+    let count=0;
+    for(let y=0;y<80;y++)for(let x=0;x<80;x++){
+      if(dog.get(id%4*80+x,Math.floor(id/4)*80+y)<0)continue;
+      assert.ok(x>0 && y>0 && x<79 && y<79,coat+' clipped cell '+id);
+      count++;
+    }
+    assert.ok(count>300,coat+' missing cell '+id);
+    dogCells++;
+  }
+}
+console.log(total+' fighter cells across both directions and '+dogCells+' dog cells checked. All guards match, no clipping.');

@@ -49,7 +49,8 @@ try {
   await page.locator('.tile:visible').nth(4).click(); await shot('middle');
   assert.equal(await page.textContent('#pageNo'),'2/'+Math.ceil(count/PAGE));
   await page.click('#how');
-  await page.click('#prevMoves'); assert.match(await page.textContent('#moves'),new RegExp(last));
+  assert.equal(await page.textContent('#moveNo'),'2/'+Math.ceil(count/PAGE));
+  await page.click('#prevMoves'); await page.click('#prevMoves'); assert.match(await page.textContent('#moves'),new RegExp(last));
   await shot('controls');
   await page.click('#nextMoves');assert.match(await page.textContent('#moves'),/Phil/);
   await page.keyboard.press('Escape');

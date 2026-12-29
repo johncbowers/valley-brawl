@@ -2,7 +2,8 @@
 import { FIGHTERS, contactBoxes } from './fighters.js';
 
 export const DT = 1 / 60;
-import { STAGE, platformsAt, riverAt, FLOOD } from './arenas.js';
+import { stepPack } from './pack.js';
+import { STAGE, platformsAt, riverAt, FLOOD, PX } from './arenas.js';
 export { STAGE, platformsAt };
 export const NO_INPUT = Object.freeze({ x: 0, y: 0, jump: false, attack: false, special: false, shield: false });
 const BUTTONS = ['jump', 'attack', 'special', 'shield'];
@@ -84,6 +85,7 @@ function runMove(m, f, inp) {
     emit(m, v.shoot ? 'throw' : 'swing', f, { move: f.moveId, chord: v.shoot === 'chord', projectile:v.shoot });
     if (v.rise) { f.vy = v.rise; f.vx = inp.x * 4.5; f.ground = false; f.floor = null; }
     if (v.shoot) shoot(m, f, v.shoot);
+    if (v.prop === 'whip' || v.prop === 'dig') emit(m, v.prop, f);
     if (v.prop === 'tiles') emit(m,'slam',f);
   }
   if (v.dash) {
@@ -99,6 +101,10 @@ function runMove(m, f, inp) {
 
 function shoot(m, f, type) {
   const base = { owner: f.slot, type, x: f.x + f.face * 0.7, y: f.y + 1.35, t: 0, dir: f.face, struck: new Map() };
+  if (type === 'trowel') m.shots.push({
+    ...base, x:f.x + f.face * 1.30, y:f.y + 1.42, vx:f.face * 10.8, vy:2.8,
+    r:0.23, dmg:7, angle:47, base:5.5, growth:4.8, life:57,
+  });
   if (type === 'cardinal') m.shots.push({
     ...base, y: f.y + 2.15, vx: f.face * 8.4, vy: -5.85, life: 64,
     r: 0.26, dmg: 7, angle: 61, base: 5.1, growth: 5,
@@ -134,6 +140,7 @@ function stepShots(m) {
     }
     if (s.type === 'smoke') s.r = 0.23 + 0.29 * s.t / s.life;
     if (s.type === 'cardinal') s.vy += 11.2 * DT;
+    if (s.type === 'trowel') s.vy -= 17 * DT;
     if (s.type === 'espresso') s.vy -= 24 * DT;
     if (s.type === 'eraser') s.vy -= 13 * DT;
     if (s.type === 'chord') { s.r = Math.min(0.85, s.r + 0.02); s.dmg = 7 - s.t * 0.1; }
@@ -148,6 +155,11 @@ function stepShots(m) {
     }
     const wasY = s.y;
     if (s.type !== 'sloth') { s.x += s.vx * DT; s.y += s.vy * DT; }
+    if (s.type === 'trowel' && wasY >= 0 && s.y < 0 && Math.abs(s.x) <= STAGE.half) {
+      s.life = 0;
+      emit(m, 'dig', o, {x:s.x, y:0});
+      continue;
+    }
     if (s.type === 'eraser') {
       const floor = [{ x: 0, y: 0, half: STAGE.half }, ...m.platforms].some(p => wasY >= p.y && s.y <= p.y + 0.05 && Math.abs(s.x - p.x) <= p.half);
       if (floor || m.fighters.some(f => f.slot !== s.owner && touches(f, s.x, s.y, s.r))) { dust(m, o, s); continue; }
@@ -157,7 +169,7 @@ function stepShots(m) {
       if (f.slot === s.owner || s.struck.has(f.slot) || !touches(f, s.x, s.y, s.r || 0.25)) continue;
       s.struck.set(f.slot, s.t);
       strike(m, o, f, s, Math.sign(s.vx) || s.dir, 1, s);
-      if (s.type === 'cardinal') { s.life = 0; break; }
+      if (s.type === 'cardinal' || s.type === 'trowel') { s.life = 0; break; }
       if (s.type === 'espresso' || s.type === 'packing') {
         m.events.push({ type:'burst', slot:s.owner, x:s.x, y:s.y, coffee:s.type==='espresso' });
         s.life=0; break;
@@ -232,6 +244,11 @@ function resolveHits(m) {
       if (!boxes.some(([bx, by, r]) => touches(o, f.x + bx * f.face, f.y + by, r))) continue;
       f.struck.set(o.slot, f.t);
       let h = finishing ? v.finish : v;
+      if (v.tipHit) {
+        // Only the last stretch of leather cracks. Inner overlaps count
+        // as an ordinary hit until the opponent is at the tip.
+        if ((o.x-f.x)*f.face >= boxes.at(-1)[0]-0.27) h = v.tipHit;
+      }
       if (f.moveId === 'riposte') h = { ...v, dmg: f.reply || v.dmg };
       landed.push([f, o, h, v.spread ? Math.sign(o.x - f.x) || f.face : f.face, 1 + f.charge / 45 * 0.5]);
     }
@@ -391,6 +408,7 @@ export function step(m, inputs) {
   }
   resolveHits(m);
   stepShots(m);
+  for (const f of m.fighters) if (f.kind === 'kris') stepPack(f, m.fighters, PX);
   if (!m.over) {
     const left = m.fighters.filter(f => f.stocks > 0);
     if (left.length <= 1) { m.over = true; m.winner = left[0] ? left[0].slot : null; m.events.push({ type: 'over' }); }
