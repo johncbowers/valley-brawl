@@ -1,7 +1,9 @@
+import { files } from './src/atlas.js';
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 const read = f => readFileSync(f, 'utf8'), font = 'node_modules/@fontsource/press-start-2p/';
-const out = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, minify: true, format: 'iife', target: 'es2021' });
+const pngs = Object.fromEntries(files.map(key => [key, 'data:image/png;base64,' + readFileSync('art/' + key + '.png').toString('base64')]));
+const out = await build({ define: { BUNDLED_PNGS: JSON.stringify(pngs) }, entryPoints: ['src/main.js'], bundle: true, write: false, minify: true, format: 'iife', target: 'es2021' });
 writeFileSync('Valley Brawlers.html', read('src/index.html')
   .replace('/*STYLE*/', () => read('src/style.css').replace('PIXEL_FONT', readFileSync(font + 'files/press-start-2p-latin-400-normal.woff2').toString('base64')))
   .replace('<!--LICENSES-->', () => `<script type="text/plain" id="licenses">${read(font + 'LICENSE')}</script>`)

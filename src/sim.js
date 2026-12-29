@@ -113,6 +113,8 @@ function shoot(m, f, type) {
   if (type === 'eraser') m.shots.push({ ...base, vx: f.face * 11, vy: 3.8, life: 80, r: 0.25, dmg: 7, angle: 58, base: 5, growth: 4 });
   // The sound wave starts strong and wide, then fades as it travels.
   if (type === 'chord') m.shots.push({ ...base, vx: f.face * 10, vy: 0, y: f.y + 1, life: 34, r: 0.45, dmg: 7, angle: 32, base: 5.5, growth: 3.5 });
+  if (type === 'sloth') m.shots.push({ ...base, vx: 0, vy: 0, life: f.move.active + 1, r: 0.33, dmg: 9, angle: 48, base: 6, growth: 7 });
+  if (type === 'smoke') m.shots.push({ ...base, vx: f.face * 5.4, vy: 0.42, life: 69, r: 0.23, dmg: 6, angle: 67, base: 4.8, growth: 4.5 });
   if (type === 'cap') m.shots.push({ ...base, vx: f.face * 13, vy: 0, life: 150, dmg: 5, angle: 45, base: 4.5, growth: 2.5 });
 }
 
@@ -120,6 +122,20 @@ function stepShots(m) {
   for (const s of m.shots) {
     s.t++;
     const o = m.fighters[s.owner];
+    if (s.type === 'sloth') {
+      // Follow Will's hands at both ends of the toss, even on a moving platform.
+      // A hit interrupts the throw. The next drawing has the toy in the pack.
+      if (o.move?.shoot !== 'sloth' || o.t > o.move.startup + o.move.active) {
+        s.life = 0;
+        continue;
+      }
+      const u = (o.t - o.move.startup - 1) / (o.move.active - 1);
+      const arc = 4 * u * (1 - u);
+      s.x = o.x + s.dir * (0.84 + 3.3 * arc);
+      s.y = o.y + 1.36 + 0.32 * arc - 0.19 * u;
+      s.vx = s.dir * (1 - 2 * u) * 24;
+    }
+    if (s.type === 'smoke') s.r = 0.23 + 0.29 * s.t / s.life;
     if (s.type === 'eraser') s.vy -= 13 * DT;
     if (s.type === 'chord') { s.r = Math.min(0.85, s.r + 0.02); s.dmg = 7 - s.t * 0.1; }
     if (s.type === 'cap') {
@@ -132,7 +148,7 @@ function stepShots(m) {
       }
     }
     const wasY = s.y;
-    s.x += s.vx * DT; s.y += s.vy * DT;
+    if (s.type !== 'sloth') { s.x += s.vx * DT; s.y += s.vy * DT; }
     if (s.type === 'eraser') {
       const floor = [{ x: 0, y: 0, half: STAGE.half }, ...m.platforms].some(p => wasY >= p.y && s.y <= p.y + 0.05 && Math.abs(s.x - p.x) <= p.half);
       if (floor || m.fighters.some(f => f.slot !== s.owner && touches(f, s.x, s.y, s.r))) { dust(m, o, s); continue; }

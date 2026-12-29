@@ -123,3 +123,58 @@ test('computer matches of two and four finish, and hits decide them', () => {
   }
   console.log('match seconds', lengths.map(Math.round).join(' '), 'wins', wins);
 });
+
+test('Sloth Express travels away and back and hits a rival only once', () => {
+  for (const dir of [1,-1]) {
+    const m = duel('will','maddy'), [will,opponent] = m.fighters;
+    place(will, -2*dir);
+    place(opponent, 1*dir);
+    run(m, 1, tap({ x:dir, special:true }));
+    const distances = [];
+    for (let i=0; i<62; i++) {
+      run(m, 1);
+      assert.ok(m.shots.length<=1);
+      if (!m.shots.length) continue;
+      const [s] = m.shots;
+      assert.equal(s.type,'sloth');
+      distances.push((s.x-will.x)*dir);
+    }
+    assert.equal(distances.length,will.spec.moves.sspecial.active);
+    assert.ok(Math.max(...distances)>4);
+    assert.equal(distances[0],distances.at(-1));
+    assert.equal(opponent.damage,9);
+    assert.equal(m.shots.length,0);
+  }
+});
+
+test('interrupting Will returns the plush to his pack', () => {
+  const m=duel('will','john');
+  place(m.fighters[1],4);
+  run(m,17,tap({x:1,special:true}));
+  assert.equal(m.shots[0].type,'sloth');
+  place(m.fighters[1],0.4);
+  run(m,7,{},tap({attack:true}));
+  assert.ok(m.fighters[0].damage>0);
+  assert.equal(m.shots.length,0);
+});
+
+test('Cigar Break grows and hits only once', () => {
+  const m=duel('chris','will');
+  place(m.fighters[1],2.5);
+  run(m,20,tap({special:true}));
+  const [s]=m.shots, start=s.r;
+  assert.equal(s.type,'smoke');
+  run(m,40);
+  assert.ok(s.r>start);
+  assert.equal(m.fighters[1].damage,6);
+});
+
+test('the camera flash and flashlight hit at their own ranges', () => {
+  for (const [kind,damage,reach] of [['will',7,1.4],['maddy',5,2.2]]) {
+    const m=duel(kind,'john');
+    place(m.fighters[1],reach-0.5);
+    run(m,30,tap({special:true}));
+    assert.equal(m.fighters[1].damage,damage);
+    assert.equal(m.shots.length,0);
+  }
+});

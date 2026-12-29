@@ -42,3 +42,46 @@ export const FIGHTERS = {
     },
   },
 };
+
+// Reuse the existing standard attack timings and boxes for matching poses.
+// Specials, movement and weight belong to the individual fighter.
+const normals = kind => Object.fromEntries(
+  ['jab', 'side', 'up', 'down', 'nair', 'fair', 'uair', 'dair'].map(id => [id, FIGHTERS[kind].moves[id]])
+);
+Object.assign(FIGHTERS, {
+  chris: {
+    name: 'Chris', title: 'Motor City', weight: 112, run: 6, air: 5.2, jump: 11.4, gravity: 30, fall: 14,
+    specials: ['Cigar Break', 'Coney Rush', 'Roof Access', 'Vent Drop'],
+    moves: {
+      ...normals('john'),
+      nspecial: hit(16, 1, 22, 0, 0, 0, 0, [], { shoot: 'smoke', limit: 1 }),
+      sspecial: hit(12, 20, 21, 12, 42, 6, 7, [[0.65, 1.05, 0.58]], { dash: 9.5, once: true }),
+      uspecial: hit(7, 17, 9, 9, 81, 6, 7, [[0.36, 1.98, 0.53]], { rise: 15, helpless: true }),
+      dspecial: hit(15, 60, 23, 15, 64, 7, 8, [[0, 0.24, 0.73]], { drop: true }),
+    },
+  },
+  will: {
+    name: 'Will', title: 'Globetrotter', weight: 98, run: 6.9, air: 6.3, jump: 11.9, gravity: 28, fall: 13,
+    specials: ['Photo Finish', 'Sloth Express', 'Spoon Launch', 'Bear Hug'],
+    moves: {
+      ...normals('thomas'),
+      nspecial: hit(11, 3, 22, 7, 55, 5, 6, [[1.25, 1.6, 0.7]], { prop: 'flash' }),
+      sspecial: hit(13, 32, 15, 0, 0, 0, 0, [], { shoot: 'sloth', limit: 1 }),
+      uspecial: hit(6, 18, 7, 8, 83, 6, 8, [[0.38, 2.18, 0.54]], { rise: 15.4, helpless: true }),
+      dspecial: hit(7, 31, 25, 0, 0, 0, 0, [], { counter: true }),
+      riposte: hit(4, 5, 21, 9, 54, 7, 7.4, [[0.88, 1.16, 0.6]]),
+    },
+  },
+  maddy: {
+    name: 'Maddy', title: 'On Patrol', weight: 102, run: 7.2, air: 6.1, jump: 12, gravity: 30, fall: 14,
+    specials: ['Flashlight', 'Cone Zone', 'High Alert', 'Call Backup'],
+    moves: {
+      ...normals('thomas'),
+      nspecial: hit(8, 6, 19, 5, 28, 4, 5, [[1.3, 1.28, 0.51], [1.93, 1.28, 0.42]], { prop: 'beam' }),
+      sspecial: hit(10, 18, 19, 10, 38, 6.4, 7, [[0.77, 0.96, 0.54]], { dash: 10, once: true }),
+      uspecial: hit(5, 18, 6, 3, 84, 4, 2, [[0.2, 1.61, 0.65]], { rise: 15.6, multi: 6, helpless: true }),
+      dspecial: hit(4, 20, 20, 0, 0, 0, 0, [], { counter: true }),
+      riposte: hit(3, 5, 17, 9, 42, 7, 7.6, [[0.9, 1.15, 0.61]]),
+    },
+  },
+});

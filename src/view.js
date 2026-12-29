@@ -1,5 +1,5 @@
 // Draws everything onto one small canvas of real pixels, which the page then scales by a whole number.
-import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawLectern, drawWheel, drawCap, drawPaper, drawEraser, selectArt, TWO_SIDED, FRAME, TAGS } from './sprites.js';
+import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawLectern, drawWheel, drawCap, drawSloth, drawPaper, drawEraser, selectArt, FRAME, TAGS } from './sprites.js';
 import { paintQuad, paintBalcony, FLOOR, ORIGIN } from './quad2d.js';
 import { Sheet, hex } from './pixels.js';
 import { STAGE } from './sim.js';
@@ -20,12 +20,13 @@ export function createView(canvas) {
   const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
   const quad = paintQuad(), back = picture(quad.back), front = picture(quad.front), balcony = picture(paintBalcony(Math.round(STAGE.balcony * 2 * PX)));
   const lectern = picture(drawLectern()), wheels = [0, 1, 2, 3].map(i => picture(drawWheel(i * Math.PI / 20))), caps = [0, 1, 2, 1].map(n => picture(drawCap(n))), papers = [0, 1, 2, 3, 4, 5].map(n => picture(drawPaper(n)));
+  const sloths = [0, 1, 2].map(i => picture(drawSloth(i)));
   const erasers = Array.from({ length: 8 }, (_, i) => { const s = new Sheet(18, 18); drawEraser(s, 9, 9, i * Math.PI / 4); return picture(s); });
   const flakes = Array.from({ length: 90 }, (_, i) => ({ x: i * 97 % W, y: i * 53 % H, v: 0.3 + i % 4 * 0.16 }));
 
   // Each drawing is made once, the first time it is needed; warm() gets ahead of that while the menu is up.
-  const store = new Map(), waiting = [];
-  const sprite = (kind, look, pose, face = 1) => { const dir = TWO_SIDED[kind] ? face : 1, id = kind + look + dir; if (!store.has(id)) store.set(id, new Map()); const m = store.get(id); if (!m.has(pose)) m.set(pose, picture(drawFrame(kind, pose, look, dir))); return m.get(pose); };
+  const store = new Map(), waiting = [], capless = new Map();
+  const sprite = (kind, look, pose, face = 1) => { const dir = face, id = kind + look + dir; if (!store.has(id)) store.set(id, new Map()); const m = store.get(id); if (!m.has(pose)) m.set(pose, picture(drawFrame(kind, pose, look, dir))); return m.get(pose); };
   const warm = ms => { const t = performance.now(); while (waiting.length && performance.now() - t < ms) sprite(...waiting.shift()); };
   const faces = new Map(), face = (kind, look) => { const id = kind + look; if (!faces.has(id)) faces.set(id, picture(drawPortrait(kind, look))); return faces.get(id); };
   const arts = new Map(), art = (kind, look) => { const id = kind + look; if (!arts.has(id)) { const a = selectArt(kind, look); arts.set(id, picture(a)); } return arts.get(id); };
@@ -35,7 +36,7 @@ export function createView(canvas) {
   const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   const disc = (x, y, r, c, hole = 0) => { g.fillStyle = c; x = Math.round(x); y = Math.round(y); for (let j = -Math.ceil(r); j <= r; j++) { const w = Math.floor(Math.sqrt(Math.max(0, r * r - j * j))); if (Math.abs(j) > r) continue; const i = hole > Math.abs(j) ? Math.floor(Math.sqrt(hole * hole - j * j)) : -1; if (i < 0) g.fillRect(x - w, y + j, w * 2 + 1, 1); else { g.fillRect(x - w, y + j, w - i, 1); g.fillRect(x + i + 1, y + j, w - i, 1); } } };
   const put = (img, x, y, flip = false) => { x = Math.round(x); y = Math.round(y); if (flip) { g.save(); g.translate(x + img.width, y); g.scale(-1, 1); g.drawImage(img, 0, 0); g.restore(); } else g.drawImage(img, x, y); };
-  const body = (img, sx, sy, face) => put(img, face > 0 ? sx - FRAME.x : sx - (FRAME.w - FRAME.x), sy - FRAME.y, face < 0);
+  const body = (img, sx, sy) => put(img, sx - FRAME.x, sy - FRAME.y);
 
   function scenery() {
     const bx = Math.round(W / 2 - 240 - cam.x * FAR + ox), by = Math.round(GROUND - FLOOR + cam.y * FAR + oy);
@@ -91,7 +92,7 @@ export function createView(canvas) {
 
   function setFighters(picks) {
     actors = picks.map(p => ({ kind: p.kind, look: p.look, slot: p.slot })); fx = []; bits = []; shake = 0; cam = { x: 0, y: 0 };
-    waiting.length = 0; for (const a of actors) for (const p of allPoses(a.kind)) for (const dir of TWO_SIDED[a.kind] ? [1, -1] : [1]) if (!store.get(a.kind + a.look + dir)?.has(p)) waiting.push([a.kind, a.look, p, dir]);
+    waiting.length = 0; for (const a of actors) for (const p of allPoses(a.kind)) for (const dir of [1, -1]) if (!store.get(a.kind + a.look + dir)?.has(p)) waiting.push([a.kind, a.look, p, dir]);
   }
 
   function drawActor(a, f, m) {
@@ -106,10 +107,27 @@ export function createView(canvas) {
     if (on && v.prop === 'wheel') put(wheels[Math.floor(time / 2) % 4], x - 30, y - 34, f.face > 0);
     if (on && v.prop === 'papers') for (let i = 0; i < 6; i++) { const b = time * 0.22 + i * 1.05; if (Math.sin(b) < 0) put(papers[(i + (time >> 2)) % 6], x + Math.cos(b) * 34 - 8, y - ((i * 22 + time * 3) % 130) - 4); }
     const capOut = a.kind === 'thomas' && m.shots.some(s => s.type === 'cap' && s.owner === f.slot);
-    if (capOut && !pose.bare) { a.bare ||= new Map(); if (!a.bare.has(pose)) a.bare.set(pose, { ...pose, bare: true }); pose = a.bare.get(pose); }
+    if (capOut && !pose.bare) {
+      if (!capless.has(pose)) capless.set(pose, { ...pose, bare: true });
+      pose = capless.get(pose);
+    }
     // On the ledge, hang by the hands rather than standing at the feet.
-    body(sprite(a.kind, a.look, pose, f.face), x + jolt, y + (f.state === 'ledge' ? 32 : 0), f.face);
+    body(sprite(a.kind, a.look, pose, f.face), x + jolt, y + (f.state === 'ledge' ? 32 : 0));
     if (on && v.prop === 'papers') for (let i = 0; i < 6; i++) { const b = time * 0.22 + i * 1.05; if (Math.sin(b) >= 0) put(papers[(i + (time >> 2)) % 6], x + Math.cos(b) * 34 - 8, y - ((i * 22 + time * 3) % 130) - 4); }
+    if (on && f.t > v.startup && f.t <= v.startup + v.active) {
+      if (v.prop === 'flash') {
+        star(x + f.face * 45, y - 90, 34, '#f8d058');
+        star(x + f.face * 45, y - 90, 25, '#fffaf0');
+      } else if (v.prop === 'beam') {
+        for (let i = 36; i < 120; i++) {
+          const width = Math.round((i - 32) * 0.22);
+          for (let j = -width; j <= width; j++) {
+            if (Math.abs(j) === width || (i + j + f.t & 3) === 0)
+              rect(x + f.face * i, y - 76 + j, 1, 1, Math.abs(j) === width ? '#fff078' : '#fff8d0');
+          }
+        }
+      }
+    }
     if (on && v.prop === 'lectern') put(lectern, x + f.face * 52 - 20, y - 55 - (Math.floor(time / 4) & 1), f.face < 0);
     if (f.state === 'shield') { const r = 30 + f.shield * 0.32, cy = y - 54; disc(x, cy, r, tag, r - 2); disc(x, cy, r - 3, '#f8f8f8', r - 4); g.fillStyle = tag; for (let j = -r | 0; j < r; j += 2) for (let i = -r | 0; i < r; i += 2) if (i * i + j * j < (r - 4) ** 2 && (i + j & 3) === 0) g.fillRect(x + i, cy + j, 1, 1); }
     if (f.state === 'dazed') for (let i = 0; i < 3; i++) { const b = time * 0.12 + i * 2.1; star(x + Math.cos(b) * 20, y - 118 + Math.sin(b) * 5, 4, '#f8d848', 5); }
@@ -118,6 +136,19 @@ export function createView(canvas) {
     for (const s of m.shots) {
       const x = X(s.x), y = Y(s.y);
       if (s.type === 'eraser') put(erasers[(s.t >> 1) % 8], x - 9, y - 9, s.dir < 0);
+      else if (s.type === 'sloth') {
+        const frame = s.t <= 5 ? 0 : s.t <= 23 ? 1 : 2;
+        put(sloths[frame], x - 24, y - 22, s.vx < 0);
+      }
+      else if (s.type === 'smoke') {
+        const r = s.r * PX;
+        disc(x, y, r, '#534969', r - 5);
+        disc(x, y, r - 1, '#d7dbf0', r - 4);
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4 + s.t * 0.06;
+          disc(x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2), 2, '#fff5e4');
+        }
+      }
       else if (s.type === 'cap') put(caps[(s.t >> 1) % 4], x - 20, y - 16);
       else { const fade = s.t / s.life, colors = ['#f8f8f8', '#f8d848', '#f07828', '#b02850']; for (let n = 0; n < 4; n++) { const r = s.r * PX * (1.05 - n * 0.16), cx = x - s.dir * n * 12; if (fade > 0.75 && n > 1) continue; for (let a = -60; a <= 60; a++) { const q = a * Math.PI / 180, wob = Math.sin(a * 0.35 + s.t) * 1.6; colors.forEach((c, w) => rect(cx + s.dir * (Math.cos(q) * r - r + wob - w), y + Math.sin(q) * r * 1.15, 1, 1, c)); } } }
     }
@@ -140,7 +171,7 @@ export function createView(canvas) {
   }
 
   // John's picture faces right and can be turned; Thomas's faces left and is never flipped, because of the lettering.
-  const big = (a, x, base, flip) => { const p = art(a.kind, a.look); put(p, x - p.width / 2, base - p.height, flip && a.kind === 'john'); };
+  const big = (a, x, base, flip) => { const p = art(a.kind, a.look); put(p, x - p.width / 2, base - p.height, flip && ['john', 'will'].includes(a.kind)); };
   const still = () => { cam = { x: 0, y: 0 }; ox = oy = 0; };
   return {
     setFighters, handle, W, H, warm,

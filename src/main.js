@@ -1,3 +1,4 @@
+import { loadArt } from './atlas.js';
 import { createMatch, step, DT } from './sim.js';
 import { FIGHTERS } from './fighters.js';
 import { TAGS } from './sprites.js';
@@ -104,7 +105,8 @@ function frame(now) {
 $('fight').onclick = $('again').onclick = startMatch; $('change').onclick = $('quit').onclick = openMenu; $('resume').onclick = pause;
 $('how').onclick = () => { $('controls').hidden = false; $('close').focus(); }; $('close').onclick = () => { $('controls').hidden = true; $('how').focus(); };
 $('mute').onclick = () => { $('mute').textContent = 'Sound: ' + (toggleMute() ? 'off' : 'on'); };
-$('moves').innerHTML = KINDS.map(k => `<div><b>${FIGHTERS[k].name}'s specials</b>` + ['Special: ', 'Side: ', 'Up: ', 'Down: '].map((d, i) => `<div>${d}${FIGHTERS[k].specials[i]}</div>`).join('') + '</div>').join('');
+$('moves').innerHTML = ['Fighter', 'Special', 'Side', 'Up', 'Down'].map(s => '<b>' + s + '</b>').join('')
+  + KINDS.map(k => '<b>' + FIGHTERS[k].name + '</b>' + FIGHTERS[k].specials.map(s => '<div>' + s + '</div>').join('')).join('');
 addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat) return; if (!$('controls').hidden) $('close').click(); else pause(); });
 addEventListener('pointerdown', wake); addEventListener('blur', () => { if (state() === 'fight') pause(); });
 listen();
@@ -112,7 +114,8 @@ listen();
 const fit = () => { const d = devicePixelRatio || 1, n = Math.max(1, Math.floor(Math.min(innerWidth * d / 576, innerHeight * d / 324))); document.documentElement.style.setProperty('--u', n / d + 'px'); };
 addEventListener('resize', fit); fit();
 // Let the loading line paint before the heavy work of drawing the stage.
-requestAnimationFrame(() => setTimeout(() => {
+requestAnimationFrame(() => setTimeout(async () => {
+  await loadArt();
   view = createView($('game')); openMenu();
   window.brawl = { view, get match() { return match; }, tickFight, hud };
   requestAnimationFrame(t => { last = t; frame(t); });
