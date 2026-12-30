@@ -2,7 +2,7 @@ import { ARENAS } from './arenas.js';
 import { FIGHTERS, KINDS as kinds } from './fighters.js';
 import { LEVELS } from './cpu.js';
 import { PAGE, stepFace, stepPage, pageOf, pages } from './roster.js';
-import { pads, readPad, setSideways, JOY_ZONE, joyZone, setJoyZone } from './input.js';
+import { pads, readPad, setSideways, JOY_ZONE, joyZone, setJoyZone, joyLink, gamepadIssue } from './input.js';
 import { play, wake } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -317,6 +317,9 @@ export function createLobby(view, face, start) {
     $(open?'closeJoy':'joySetup').focus();
   }
   $('joySetup').onclick=()=>showJoy(true);
+  $('directJoy').hidden=!joyLink.available;
+  $('directJoy').onclick=()=>joyLink.connect();
+  $('stopJoy').onclick=()=>{joyLink.stop(); $('directJoy').focus();};
   $('closeJoy').onclick=()=>showJoy(false);
   for (const mode of ['together','sideways']) $(mode).onclick=()=>{
     setSideways(mode==='sideways');
@@ -384,13 +387,26 @@ export function createLobby(view, face, start) {
     const axes=players.map(p=>[tilt(p.axes[0]),tilt(-p.axes[1])]);
     const split=$('sideways').getAttribute('aria-pressed')==='true';
     const canUse=available(players);
-    const key=[list.length,split,canUse,...players.map((p,i)=>p.index+signals[i]+axes[i])].join('/');
+    const direct=players.some(p=>p.direct);
+    const connection=joyLink.message || (!n && gamepadIssue) ||
+      (!document.hasFocus() ? 'Click inside the game. Release the buttons, then tap a face button.' :
+      !n ? (joyLink.available ? 'Already connected in Bluetooth? If a button press does nothing, choose your Joy-Con directly.' :
+        'Click this game and tap a face button. For direct input, open the game in Chrome.') :
+      direct ? 'Direct input active. Stop returns to automatic detection.' :
+      joyLink.active ? 'Automatic input active. Direct input is on standby.' :
+      'Rest your thumbs. Raise the dead zone until you see Neutral.');
+    const key=[list.length,split,canUse,connection,direct,joyLink.busy,joyLink.active,
+      ...players.map((p,i)=>p.index+signals[i]+axes[i])].join('/');
     if(key===lastReadout) return;
     lastReadout=key;
+    if($('joyMessage').textContent!==connection) $('joyMessage').textContent=connection;
+    $('directJoy').disabled=joyLink.busy;
+    $('stopJoy').hidden=!joyLink.active;
     const hands=split ? ['L','R'] : n ? players.map(p=>p.joy) : ['P'];
     for(const {hand,label} of sliders) label.hidden=!hands.includes(hand);
     const count=players.reduce((sum,p)=>sum+(p.joy==='P'?2:1),0);
-    $('joyCount').textContent=count ? count+' connected' : 'Waiting for input';
+    $('joyCount').textContent=count ? count+' connected'+(direct?' / Direct':'') :
+      gamepadIssue ? 'Check access' : 'Waiting for input';
     $('joyLive').replaceChildren(...players.map((p,i)=>{
       const line=document.createElement('div'), label=document.createElement('b');
       label.textContent=p.label;
@@ -406,12 +422,18 @@ export function createLobby(view, face, start) {
       });
       return line;
     }));
-    if(!n) $('joyLive').textContent=list.length ?
-      'Other pad detected. Check its buttons under Controls.' :
-      'Press a button on a connected Joy-Con.';
-    const single=!split && count===1;
+    if(!n) {
+      const help=document.createElement('div');
+      help.className='connectHelp';
+      help.innerHTML='<em>1</em> Hold SYNC, then connect in Mac Bluetooth settings.<br>'+
+        '<em>2</em> Click inside the game and tap an arrow or face button.<br>'+
+        (list.length?'Another pad is visible. Check its buttons under Controls.':
+          'A single left or right Joy-Con works sideways.');
+      $('joyLive').append(help);
+    }
+    const single=count===1;
     $('joyHelp').textContent=single ?
-      'One Joy-Con plays sideways. Connect its partner to play upright.' :
+      'Hold the stick on the left. SL/SR shields. Press '+(players[0].joy==='L'?'-':'+')+' to start.' :
       split ? 'Stick on left. Bottom attacks, right uses special, SL/SR shields. Start with + or -.' :
       'Left stick moves. B attacks, A uses special, X or Y jumps. + starts.';
     const use=$('useJoy');
@@ -443,7 +465,7 @@ export function createLobby(view, face, start) {
         const name=p.joy ? padName(p) : padName(p)+' '+p.id.slice(0,28)+' ['+(p.mapping||'raw')+']';
         return (list.length>1?list.length+' pads / ':'')+name+' '+(heldActions(p)||'ready');
       }).join('  /  ');
-      $('padstatus').textContent=status || 'No pad detected. Press a button on a connected controller.';
+      $('padstatus').textContent=status || gamepadIssue || 'No pad detected. Press a button or open Joy-Cons.';
     }
     for(const p of list) {
       const input=readPad(p), old=previous.get(p.index);

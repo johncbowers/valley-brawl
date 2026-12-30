@@ -41,7 +41,7 @@
 </main>
 <div id="hud"></div><div id="tags"></div><div id="call" role="status"></div>
 <div id="warning" role="status" hidden>Blacks Run rising! Jump or crouch</div>
-<section id="pause"><h2>Paused</h2><div id="pauseArena"></div><div id="unplugged" role="status" hidden></div><button id="resume">Resume</button><div id="track"></div><button id="pauseMusic" class="quiet">Music: on</button><button id="mute" class="quiet">All sound: on</button><button id="quit" class="quiet">Leave fight</button></section>
+<section id="pause"><h2>Paused</h2><div id="pauseArena"></div><div id="unplugged" role="status" hidden></div><button id="retryJoy" class="quiet" hidden>Connect directly</button><button id="resume">Resume</button><div id="track"></div><button id="pauseMusic" class="quiet">Music: on</button><button id="mute" class="quiet">All sound: on</button><button id="quit" class="quiet">Leave fight</button></section>
 <section id="results"><h2 id="winner"></h2><table id="table"></table><button id="again">Rematch</button><button id="change" class="quiet">Change fighters</button></section>
 <section id="controls" class="modal" role="dialog" aria-label="Controls" hidden>
   <div id="controlGuide">
@@ -63,9 +63,10 @@
   </div>
   <div id="joyPanel" hidden>
     <div class="joyHeader"><h2>Joy-Cons</h2><span id="joyCount"></span></div>
-    <div class="joySteps">
-      <div><b>1</b> Hold SYNC on each rail until the lights chase.<br>On Mac, open Bluetooth settings and connect each half.</div>
-      <div><b>2</b> Click this game in Chrome. Press a button on each Joy-Con.<br>Rest your thumbs. Raise the dead zone until you see Neutral.</div>
+    <div id="joyConnect">
+      <div id="joyMessage" role="status"></div>
+      <button id="directJoy" class="quiet" hidden>Connect directly</button>
+      <button id="stopJoy" class="quiet" aria-label="Stop direct Joy-Con input" hidden>Stop</button>
     </div>
     <div id="joyModes">
       <button id="together" aria-pressed="true">Together<small>One fighter per upright pair</small></button>

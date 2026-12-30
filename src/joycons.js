@@ -29,7 +29,7 @@ function sideways(pad, hand, composite) {
   const grip = !vertical ? pressed(pad,6,7,8) :
     left ? pressed(pad,4,6) : pressed(pad,5,7);
   buttons[9] = button(pressed(pad,vertical && left ? 8 : 9));
-  return {axes,buttons,grip};
+  return {axes,buttons,grip,direct:pad.direct};
 }
 
 function upright(left,right) {
@@ -39,15 +39,42 @@ function upright(left,right) {
   buttons[9] = button(pressed(left,9) || pressed(right,9));
   buttons.length = 12;
   buttons.push(...face(left,[2,1,0,3]));
-  return {axes:[-left.axes[1],left.axes[0]], buttons};
+  return {axes:[-left.axes[1],left.axes[0]], buttons, direct:left.direct || right.direct};
+}
+
+// Chrome on macOS can list the same physical pair twice: a system
+// "Joy-Con (L/R)" with 17 buttons, then Nintendo's 22-button L+R. Match
+// aliases one-for-one so two real sets still get independent seats.
+function sources(devices,direct) {
+  const online=Array.from(devices).filter(p=>p?.connected);
+  const native={P:0,L:0,R:0};
+  const alias=p=>p.buttons.length===17 && !/057e/i.test(p.id);
+  for(const p of online) {
+    const hand=kind(p.id);
+    if(hand && !alias(p)) native[hand]++;
+  }
+  const shadows={P:native.P+Math.min(native.L,native.R),
+    L:native.L+native.P,R:native.R+native.P};
+  const visible=online.filter(p=>{
+    const hand=kind(p.id);
+    if(!hand || !alias(p) || !shadows[hand]) return true;
+    shadows[hand]--;
+    return false;
+  });
+  // A granted device can become visible to both APIs after the next press.
+  // Prefer the native report and keep the direct stream as a standby.
+  for(const pad of direct) {
+    const hand=kind(pad.id);
+    if(!visible.some(p=>kind(p.id)==='P' || kind(p.id)===hand)) visible.push(pad);
+  }
+  return visible;
 }
 
 export function createJoyRouter() {
   let owners = new Map();
-  return function route(devices,split=false,playing=[]) {
+  return function route(devices,split=false,playing=[],direct=[]) {
     const out = [], pending = [], groups = [], next = new Map();
-    for (const pad of devices) {
-      if (!pad?.connected) continue;
+    for (const pad of sources(devices,direct)) {
       const hand = kind(pad.id);
       if (!hand) { out.push(pad); continue; }
       const key = hand + pad.index;
@@ -69,7 +96,7 @@ export function createJoyRouter() {
       const id = 'joy'+n;
       const emit = (hand,pad) => {
         const label = 'Joy '+(hand==='P' ? 'L+R' : hand)+(n ? ' '+(n+1) : '');
-        out.push({axes:pad.axes, buttons:pad.buttons, index:id+hand, joy:hand, label});
+        out.push({axes:pad.axes, buttons:pad.buttons, index:id+hand, joy:hand, label, direct:!!pad.direct});
       };
       // A solo player who starts sideways stays sideways through hot-plug.
       const solo = playing.some(p=>p.by==='pad'+id+'L' || p.by==='pad'+id+'R');

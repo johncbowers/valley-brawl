@@ -1,5 +1,6 @@
 // Keyboard halves and gamepads all turn into the same small set of buttons.
 import { createJoyRouter } from './joycons.js';
+import { createJoyLink } from './joyhid.js';
 const KEYS = {
   keys1: { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], jump: ['Space'], attack: ['KeyF'], special: ['KeyG'], shield: ['KeyH', 'ShiftLeft'] },
   keys2: { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], jump: ['ShiftRight', 'Numpad0', 'KeyM'], attack: ['Comma', 'Numpad1'], special: ['Period', 'Numpad2'], shield: ['Slash', 'Numpad3'] },
@@ -9,9 +10,19 @@ export function listen() {
   addEventListener('keydown', e => { held.add(e.code); if (/^(Arrow|Space|Slash)/.test(e.code) && !/BUTTON|SELECT|INPUT/.test(e.target.tagName)) e.preventDefault(); });
   addEventListener('keyup', e => held.delete(e.code)); addEventListener('blur', () => held.clear());
 }
+let hid;
+try { hid=globalThis.navigator?.hid; } catch {} // Embedded pages may deny HID.
+export const joyLink=createJoyLink(hid);
+if(joyLink.available) globalThis.addEventListener('pagehide',joyLink.stop);
+export let gamepadIssue='';
 function devices() {
-  try { return navigator.getGamepads?.() || []; }
-  catch { return []; } // A browser policy may block pads. Keyboard play still works.
+  try {
+    gamepadIssue=typeof navigator.getGamepads==='function' ? '' : 'Gamepad access unavailable.';
+    return navigator.getGamepads?.() || [];
+  } catch {
+    gamepadIssue='Gamepad access blocked. Open the game in its own tab.';
+    return [];
+  }
 }
 // Percent of each normalized Joy-Con axis. Movement starts above 25% in
 // the simulation and menu/roll inputs need 60%, so keep the setting between.
@@ -38,7 +49,7 @@ export function setJoyZone(hand,percent) {
 const route = createJoyRouter();
 let split = false;
 export function setSideways(value) { split = value; }
-export const pads = playing => route(devices(),split,playing);
+export const pads = playing => route(devices(),split,playing,joyLink.pads());
 function neutral() {
   return { x: 0, y: 0, jump: false, attack: false, special: false, shield: false };
 }

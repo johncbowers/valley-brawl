@@ -7,7 +7,7 @@ import { label, tagColor } from './seats.js';
 import { ARENAS } from './arenas.js';
 import { createCpu } from './cpu.js';
 import { createView } from './view.js';
-import { listen, read, pads } from './input.js';
+import { listen, read, pads, joyLink } from './input.js';
 import { createRotation } from './music.js';
 import { wake, play, toggleMute, score } from './sound.js';
 
@@ -19,7 +19,7 @@ let view, match, brains, picks, clock = 0, left = 0, finish = 0, wonAt = 0, slow
 
 const face = p => faces[p.kind + p.look] ||= view.portrait(p.kind, p.look);
 function openMenu() {
-  clearChoice(); $('resume').disabled=false; $('unplugged').hidden=true;
+  clearChoice(); $('resume').disabled=false; $('unplugged').hidden=true; $('retryJoy').hidden=true;
   match = null; go('menu'); lobby.open();
   if (score.key !== 'rivals') score.select('rivals');
   $('call').replaceChildren(); $('warning').hidden = true; calls++;
@@ -111,7 +111,10 @@ function checkPads(list) {
   if(!match || (state()!=='fight' && state()!=='paused')) return;
   const lost=picks.find(p=>p.by.startsWith('pad') && !list.some(g=>'pad'+g.index===p.by));
   if(lost && state()==='fight') pause();
-  const warning=lost ? label(lost)+' disconnected. Reconnect or leave fight.' : '';
+  const retry=!!lost && lost.by.startsWith('padjoy') && joyLink.available;
+  $('retryJoy').hidden=!retry;
+  $('retryJoy').disabled=joyLink.busy;
+  const warning=lost ? label(lost)+' disconnected. '+(retry?'Tap a face button.':'Reconnect or leave fight.') : '';
   if (!!lost === $('resume').disabled && (!lost || $('unplugged').textContent===warning)) return;
   $('resume').disabled=!!lost;
   $('unplugged').hidden=!lost;
@@ -137,6 +140,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+$('retryJoy').onclick=()=>joyLink.connect();
 $('fight').onclick = $('again').onclick = startMatch; $('change').onclick = $('quit').onclick = openMenu; $('resume').onclick = pause;
 $('how').onclick = () => { movePage(lobby.page); $('controls').hidden = false; $('menu').inert=true; $('close').focus(); }; $('close').onclick = () => { $('controls').hidden = true; $('menu').inert=false; $('how').blur(); };
 let silent = false;
