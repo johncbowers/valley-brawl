@@ -1,13 +1,28 @@
 # Playing Valley Brawlers with Switch controllers on a Mac
 
-## Original Switch Pro Controller or Joy-Con
+## Original Switch Joy-Cons
 
-Try the original Pro Controller over Bluetooth first. A pair of original Joy-Con is also worth trying. Chromium routes Nintendo input through a [dedicated Mac path](https://chromium.googlesource.com/chromium/src/+/main/device/gamepad/gamepad_platform_data_fetcher_mac.mm) and implements [Bluetooth, USB Pro and combined Joy-Con support](https://chromium.googlesource.com/chromium/src/+/main/device/gamepad/nintendo_controller.h). Pair the left and right Joy-Con separately. Check whether Chrome shows a single combined controller before setting seats. A single sideways Joy-Con may have a different mapping.
+1. Hold the small **SYNC** button on the rail of one Joy-Con until the lights chase. Open **System Settings → Bluetooth** on your Mac and click **Connect**. Repeat for the other half if you want to use both. macOS handles Bluetooth pairing. [Apple pairing guide](https://support.apple.com/guide/games/connect-a-game-controller-devf8cec167c/mac)
+2. Open [Valley Brawlers](https://johncbowers.github.io/valley-brawl/) or the offline HTML file in Chrome. Click **Controls → Joy-Cons**. Press a face button on each half with the game in focus so the browser exposes the devices. [W3C Gamepad specification](https://www.w3.org/TR/gamepad/)
+3. Pick a layout. Check the live readout by moving each stick and trying each action. The game accepts both a combined Joy-Con L+R report and separate left and right reports. This follows [Chromium's Nintendo button and axis mappings](https://chromium.googlesource.com/chromium/src/+/main/device/gamepad/nintendo_controller.cc).
+4. Click **Use P1** for solo play against the default CPU, or **Use P1 + P2** for a local duel. This keeps the selected fighters. To mix keyboards and controllers, use **Back** then **Close** and choose Joy L, Joy R or Joy L+R in the seat menus. The shortcut leaves other gamepads and the second keyboard player in place if they already have a requested seat.
 
-1. Put the controller in discovery mode with its SYNC button. Open System Settings → Bluetooth on the Mac and click Connect. [Apple pairing guide](https://support.apple.com/guide/games/connect-a-game-controller-devf8cec167c/mac)
-2. Open Valley Brawlers.html in Chrome, click Controls and press an ordinary face button. Browser access can start only after interaction with the controller while the page has focus. [W3C Gamepad specification](https://www.w3.org/TR/gamepad/)
-3. Check the live readout at the bottom. Move left and right, then test each action. A raw layout may map differently. If no device appears, click back in the tab, press another button and reconnect the controller. For the original Pro you can also try a USB data cable.
-4. Close Controls. A newly recognized pad takes the first computer or empty slot in setup. Against a CPU from the default lineup, press the top face button once to take P1. The left face button cycles the level when there's one CPU. For two humans, leave P1 on WASD and play P2 on the pad. You can also assign a pad from any seat menu.
+| Action | Together (upright) | Sideways (stick on left) |
+|---|---|---|
+| Move or aim | Left stick or directional buttons | Stick |
+| Attack or confirm | B | Bottom face button |
+| Special or back | A | Right face button |
+| Jump | X or Y | Top or left face button |
+| Shield or open arenas | L, R, ZL or ZR | SL or SR |
+| Start or pause | + or − | − on left, + on right |
+
+**Together** uses one fighter per pair. A lone Joy-Con automatically plays sideways. **Sideways** gives each half its own fighter, including when Chrome shows one combined controller. With several sets, check the player labels before starting. If an active controller disappears, the fight pauses. Reconnect and press a button, then resume. If the device is reported differently and Resume stays disabled, leave the fight to reassign seats.
+
+If you see no inputs, focus the game, press a face button and check Bluetooth again. Open Controls to see whether the browser detected a regular pad instead. Devices with nonstandard button reports, hidden IDs or OS remaps may behave differently. A combined report needs both stick axes for each player. Check that the sticks move the correct fighters, each player can jump and shield, and the pause prompt appears when a half disconnects.
+
+## Original Switch Pro Controller
+
+Connect with SYNC and Bluetooth as above or try a USB data cable. In **Controls**, press a button and check the live readout. A new controller joins the first CPU or empty seat. With the default lineup, tap the top face button to take P1 against the CPU. The left face button cycles difficulty when there is one CPU. Leave WASD on P1 for two humans.
 
 | Standard pad position | Usual Switch label | In a fight |
 |---|---|---|
@@ -28,4 +43,4 @@ Two independent projects describe keyboard output for macOS. [Switch2Bridge](htt
 
 For a keyboard mapper, choose WASD in the game. Map movement to W A S D, bottom to F, right to G, top or left to Space, shoulder to H, and two spare buttons to Enter and Escape. Keyboard output will play as the keyboard seat and will not appear in the pad readout.
 
-Chrome testing used a simulated standard gamepad on macOS. Physical devices, third-party bridges, and Safari remain untested.
+Chrome testing on macOS used simulated standard gamepads, left and right Joy-Cons and a combined pair. Physical controllers, third-party bridges and Safari remain untested.

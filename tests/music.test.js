@@ -9,9 +9,9 @@ const thomas = {kind:'thomas',by:'cpu'};
 test('Thomas cue counts eligible matches once each, including CPU and duplicate seats',()=>{
   const next = createRotation();
   for(let i=0;i<10;i++){
-    for(const arena of Object.keys(ARENAS)) assert.notEqual(next(family,arena),'counterpoint');
+    for(const arena of Object.keys(ARENAS)) assert.notEqual(next(family,arena),'bach');
     const picks = i%2 ? [thomas,thomas] : [...family,thomas];
-    assert.equal(next(picks,'western')==='counterpoint',i%3===0);
+    assert.equal(next(picks,'western')==='bach',i%3===0);
   }
 });
 

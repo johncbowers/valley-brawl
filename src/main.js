@@ -67,13 +67,13 @@ function results() {
   $('again').focus();
 }
 
-function tickFight() {
+function tickFight(list) {
   if (left > 0) {
     if (left % 60 === 0) { call(String(left / 60)); play({ type: 'count' }); }
     if (--left === 0) { call('Go!', 600); play({ type: 'go' }); score.go(); }
     return;
   }
-  const events = step(match, match.fighters.map((f, i) => brains[i] ? brains[i](match, f) : read(picks[i].by)));
+  const events = step(match, match.fighters.map((f, i) => brains[i] ? brains[i](match, f) : read(picks[i].by,list)));
   view.handle(events, match); events.forEach(play);
   if (events.some(e => e.type === 'over')) { finish = 110; slow = 0.35; call('Game!', 1800); }
   if (finish && --finish === 0) results();
@@ -95,6 +95,7 @@ function padCommand(cmd,index) {
   }
   if(screen!=='results' && screen!=='paused') return false;
   const paused=screen==='paused';
+  if(paused && $('resume').disabled && !picks.some(p=>p.by==='pad'+index)) return false;
   const choices=(paused?['resume','pauseMusic','mute','quit']:['again','change']).map($).filter(b=>!b.disabled);
   let i=choices.indexOf(document.activeElement);
   clearChoice();
@@ -110,22 +111,24 @@ function checkPads(list) {
   if(!match || (state()!=='fight' && state()!=='paused')) return;
   const lost=picks.find(p=>p.by.startsWith('pad') && !list.some(g=>'pad'+g.index===p.by));
   if(lost && state()==='fight') pause();
-  if (!!lost === $('resume').disabled) return;
+  const warning=lost ? label(lost)+' disconnected. Reconnect or leave fight.' : '';
+  if (!!lost === $('resume').disabled && (!lost || $('unplugged').textContent===warning)) return;
   $('resume').disabled=!!lost;
   $('unplugged').hidden=!lost;
   if(lost) {
-    $('unplugged').textContent=label(lost)+' disconnected. Reconnect or leave fight.';
-    $('quit').focus();
+    $('unplugged').textContent=warning;
+    // An attack held through a disconnect must not select Leave fight.
+    $('pauseMusic').focus();
   } else $('resume').focus();
 }
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  const list = pads();
+  const list = pads(match ? picks : []);
   checkPads(list);
   lobby.controllers(list,padCommand);
   if (state() === 'menu') lobby.animate(dt);
-  else if (state() === 'fight') { clock += dt * slow; let n = 0; while (clock >= DT && n++ < 6) { clock -= DT; tickFight(); if (state() !== 'fight') break; } if (n > 6) clock = 0; if (state() === 'fight') { view.match(match, dt * slow); hud(); } }
+  else if (state() === 'fight') { clock += dt * slow; let n = 0; while (clock >= DT && n++ < 6) { clock -= DT; tickFight(list); if (state() !== 'fight') break; } if (n > 6) clock = 0; if (state() === 'fight') { view.match(match, dt * slow); hud(); } }
   else if (state() === 'results') {
     if (wonAt < 1.45 && wonAt + dt >= 1.45) score.select('rivals');
     wonAt += dt; view.win(match, dt, wonAt);
@@ -167,7 +170,7 @@ function movePage(index) {
 $('prevMoves').onclick=()=>movePage(showing-1);
 $('nextMoves').onclick=()=>movePage(showing+1);
 movePage(0);
-addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat) return; if (!$('controls').hidden) $('close').click(); else pause(); });
+addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat) return; if (!$('joyPanel').hidden) $('closeJoy').click(); else if (!$('controls').hidden) $('close').click(); else pause(); });
 addEventListener('pointerdown', wake); addEventListener('blur', () => { if (state() === 'fight') pause(); });
 listen();
 // Scale by a whole number of the display's own pixels, so every game pixel is the same size.

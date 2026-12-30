@@ -63,8 +63,8 @@ button:focus-visible,select:focus-visible{outline-color:var(--snow);z-index:2}
 .flags i{display:block;background:var(--flag);font:6rem/9rem Pixel,monospace;padding:0 1rem;color:var(--ink);box-shadow:1rem 1rem #14112e}
 #pageNav{display:inline-flex;gap:3rem;align-items:center;margin-left:auto;font-size:7rem;color:var(--dim)}
 #pageNav button,#moveNav button{font-size:7rem;padding:3rem 5rem}
-#moveNav{position:absolute;right:90rem;bottom:11rem;font-size:7rem}
-#controls:has(#moveNav:not([hidden])) #padstatus{right:190rem}
+#moveNav{position:absolute;right:176rem;bottom:11rem;font-size:7rem}
+#controls:has(#moveNav:not([hidden])) #padstatus{right:264rem}
 #moves{max-width:100%}
 #plan{font-size:7rem;line-height:10rem;height:21rem;color:#eceafa;display:flex;align-items:center;white-space:normal}
 aside{right:11rem;width:119rem;display:flex;flex-direction:column;justify-content:space-between}
@@ -109,7 +109,7 @@ em{color:white;font-style:normal}
 #unplugged{color:#ffbd8a;font-size:7rem}
 .padChoice{outline:2rem solid #fff!important;outline-offset:1rem}
 .hasPad #stages footer:before{content:'Stick to choose'}
-#padstatus{position:absolute;bottom:10rem;left:16rem;right:90rem;font-size:6rem;line-height:10rem;color:#a6edff}
+#padstatus{position:absolute;bottom:10rem;left:16rem;right:176rem;font-size:6rem;line-height:10rem;color:#a6edff}
 #warning{position:absolute;left:50%;top:10rem;transform:translateX(-50%);background:#22152f;color:#fff499;padding:4rem 8rem;font-size:8rem;white-space:nowrap;border:1rem solid #ffbb30}
 body:not([data-state=fight]) #warning{display:none}
 [data-state=fight] #hud,[data-state=paused] #hud{display:flex;left:0;right:0;bottom:calc(5*var(--u));justify-content:center;gap:calc(8*var(--u));pointer-events:none}
@@ -133,4 +133,29 @@ table{border-collapse:collapse;width:100%}td,th{font-weight:400;text-align:left;
 #controls tr+tr{border-top:var(--u) solid #384078}#controls p{margin:5rem 4rem;font-size:7rem}#controls td,#controls th{padding:3rem 4rem}
 #moves{display:grid;grid-template-columns:9fr 15fr 17fr 16fr 20fr;font-size:7rem;color:var(--dim);padding:0 calc(4*var(--u));margin-bottom:calc(8*var(--u))}#moves b{font-weight:400;color:var(--gold)}
 #controls #close{position:absolute;right:calc(12*var(--u));bottom:calc(10*var(--u))}
+#joySetup{position:absolute;bottom:10rem;right:78rem;color:#92f3fa;border-color:#639ec7}
+#joyPanel{height:100%;display:grid;grid-template-rows:30rem 65rem 55rem 1fr 42rem;gap:4rem}
+.joyHeader,#joyFoot{display:flex;align-items:center;gap:10rem}
+.joyHeader{border-bottom:1rem solid var(--edge);justify-content:space-between}
+.joyHeader h2{color:var(--gold);font-size:14rem;text-transform:uppercase;text-shadow:0 2rem #892b47}
+#joyCount{color:#92f3fa}
+.joySteps{font-size:7rem;display:grid;align-content:space-evenly}
+.joySteps div{padding-left:28rem;position:relative;line-height:12rem}
+.joySteps b{position:absolute;left:0;top:2rem;background:#454e87;color:#fff;font-weight:400;font-size:10rem;padding:4rem 5rem;box-shadow:0 2rem #0c122b}
+#joyModes{display:grid;grid-template-columns:1fr 1fr;gap:8rem}
+#joyModes button{background:#161932;color:var(--dim);border:1rem solid var(--edge);font-size:10rem;text-align:left;padding-left:30rem;position:relative;box-shadow:0 2rem #0c122b}
+#joyModes button:before{content:'';position:absolute;left:11rem;top:12rem;width:6rem;height:6rem;outline:1rem solid currentColor;outline-offset:2rem}
+#joyModes small{display:block;font-size:7rem;margin-top:9rem}
+#joyModes [aria-pressed=true]{border-color:var(--gold);background:#433450;color:var(--gold)}
+#joyModes [aria-pressed=true]:before{background:var(--gold)}
+#joyModes [aria-pressed=true] small{color:var(--snow)}
+#joyLive{display:grid;align-content:center;gap:3rem;background:#10132c;margin-top:4rem;color:var(--dim);padding:4rem 10rem;font-size:7rem}
+#joyLive div{line-height:14rem}
+#joyLive b{display:inline-block;color:var(--gold);width:92rem;font-weight:400}
+#joyLive [data-hand=L] b{color:#7ee8ff}
+#joyLive [data-hand=R] b{color:#ff8c83}
+#joyLive .held{color:#8cf9bf}
+#joyHelp{flex:1;font-size:7rem;line-height:11rem}
+#useJoy{background:var(--gold);box-shadow:inset 0 -2rem #c07010}
+#useJoy:disabled{background:#606991;box-shadow:none;color:#252944;cursor:default}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}

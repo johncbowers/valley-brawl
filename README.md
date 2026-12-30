@@ -5,6 +5,7 @@ Open **Valley Brawlers.html** directly for offline local play. The first match i
 - Use WASD or the arrow keys over the faces to see each portrait, fighting tip and outfit. The highlighted choice is already selected. Random (T) rolls a fighter immediately. Additional pages of six faces appear as the cast grows. Move up and down between rows to cross a page, or use Q and E to switch pages. Use F to cycle active seats or 1–4 to edit one directly. An empty seat joins as CPU when activated.
 - Set each seat to WASD, Arrows, a connected pad, CPU or Empty. Each keyboard layout belongs to one player. The two keyboard halves can choose independently. Use WASD to edit a selected computer and 1 to return to P1.
 - Set a computer to Beginner, Easy, Medium or Hard. Beginner leaves long openings. All levels use the same hitboxes and damage. Use Controls for moves and the live controller check. See [Switch controllers on Mac](Controllers.md).
+- For original Switch Joy-Cons, connect each half in Mac Bluetooth settings. Open **Controls → Joy-Cons** in Chrome and press a button on each half. Choose **Together** for one upright pair or **Sideways** for one player per half. Check the live input display, then click **Use P1** or **Use P1 + P2**. A single half works sideways.
 - R opens the arena grid. Use movement keys, then Enter to select or Esc to cancel. Press Enter in setup to fight. Pause with Esc. Rematch keeps the fighters, levels and arena.
 - Old Town has two stationary porches. Western Slope is a clear lane for duels. Try riding the Massanutten chairlifts or the Court Square pendulum. The Quad bell signals moving balconies. At Kids Castle, the creek alternates direction with each flood. Jump to safety, brace by holding Down on the floor, or shield. Water alone cannot deal damage or carry you over the edge.
 
@@ -58,9 +59,9 @@ Press a key or click to start the score. The **Music** button on the title and p
 - [Rivals](audio/rivals.mp3) plays during selection and after the victory cue.
 - [Switchback](audio/switchback.mp3) opens on the Quad, Western Slope and Massanutten. Its synth lead trades phrases with a fast guitar solo.
 - [Afterglow](audio/afterglow.mp3) opens on Court Square, Old Town and Kids Castle. The bass and rhythm guitar set up a funkier solo. The two regular battle tracks alternate on rematches.
-- [Counterpoint](audio/counterpoint.mp3) features harpsichord at the opening and in the middle of the guitar duel. It plays in the first match with Thomas and every third qualifying match afterward in a session. CPU Thomas counts. Multiple Thomases count as one match.
+- [Bach BWV 847](audio/bach.mp3) is an ’80s synth-metal arrangement of J. S. Bach’s *Well-Tempered Clavier*, Book I, Prelude No. 2 in C minor. A gentle synth opens the piece, followed by distorted power chords, a brighter lead and a short harpsichord accent. It plays in the first match with Thomas and every third qualifying match afterward in a session. CPU Thomas counts. Multiple Thomases count as one match.
 
-The four original instrumental tracks were generated with OpenAI Sound, edited for looping and balanced against the game's effects. The build embeds the MP3s. No streaming connection is required.
+Rivals, Switchback and Afterglow are original OpenAI Sound instrumentals. The Bach arrangement uses all 38 measures of the 1866 Bach-Gesellschaft score (Franz Kroll, Leipzig, Breitkopf & Härtel, vol. XIV, pp. 6–7). It uses [Davide Castellone’s public-domain note entry](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=550) with the original left-hand C in bar 18. The parts were synthesized for this game with drum hits from OpenAI Sound. All four tracks are edited for looping and balanced against the game's effects. The build embeds the MP3s. No streaming connection is required.
 
 ## GitHub Pages
 
@@ -73,6 +74,7 @@ The build produces two identical files. Use `index.html` for the website and `Va
 - `node tests/kris.mjs` and `node tests/kellie.mjs` check selection, controls, movements, ledges, all 12 attacks facing both ways and results in Chrome. The Kris run also captures the dogs roaming and attacking on a turn and at the edges.
 - `node tests/phil.mjs` captures the four specials from both sides in Chrome. `node tests/growth.mjs` tests a larger in-memory roster, including an incomplete final page. No test fighters go into the game.
 - Run `node tests/arenas.mjs` for keyboard, camera, level, stage and simulated gamepad tests in Chrome. `node tests/tour.mjs` runs a seeded CPU tournament and compares opening pressure. Neither test measures human enjoyment.
+- `node tests/joycons.mjs` tests simulated original Joy-Cons in Chrome, including split play, mixed seats and reconnects. Set `GAME_URL` for a deployed build. See [hardware test steps](Controllers.md).
 - `node tests/music.mjs` checks actual browser audio, rotation, pause and volume. Set `GAME_URL` to test an HTTP deployment in place of the local file.
 - Run `npm ci` and `npm run build` to rebuild the website and offline game.
 - `npm test` runs combat and computer match tests. `npm run smoke` exercises a match in Chrome.

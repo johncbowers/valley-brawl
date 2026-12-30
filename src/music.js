@@ -1,13 +1,13 @@
 // The shuffle is local to the score. It never consumes the simulation's RNG.
 export const titles = {
-  rivals: 'Rivals', switchback: 'Switchback', afterglow: 'Afterglow', counterpoint: 'Counterpoint',
+  rivals: 'Rivals', switchback: 'Switchback', afterglow: 'Afterglow', bach: 'Bach BWV 847',
 };
 
 export function createRotation() {
   let thomasMatches = 0, last;
   return (picks, arena) => {
     if (picks.some(p => p.kind === 'thomas') && thomasMatches++ % 3 === 0)
-      return last = 'counterpoint';
+      return last = 'bach';
     const city = ['court', 'oldtown', 'castle'].includes(arena);
     let next = city ? 'afterglow' : 'switchback';
     if (last === next) next = city ? 'switchback' : 'afterglow';

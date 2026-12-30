@@ -62,13 +62,13 @@ try{
   await page.screenshot({path:'artifacts/music-menu.png'});
   await page.waitForTimeout(1200);
   await page.click('#fight'); await silent();
-  await playing(57);
+  await playing(102.2955);
   await page.waitForFunction(()=>brawl.match.frame>2);
   await page.keyboard.press('Space',{delay:70});
   await page.keyboard.press('KeyG',{delay:70});
   await page.waitForTimeout(process.env.CAPTURE_MIX?6400:600);
   await pause();
-  assert.equal(await page.textContent('#track'),'Counterpoint');
+  assert.equal(await page.textContent('#track'),'Bach BWV 847');
   await page.screenshot({path:'artifacts/music-pause.png'});
   if(process.env.CAPTURE_MIX){
     const [sampleRate,data]=await page.evaluate(()=>{
@@ -80,7 +80,7 @@ try{
     writeFileSync('artifacts/music-'+sampleRate+'.f32',Buffer.from(data,'base64'));
     console.log('Mix sample rate',sampleRate);
   }
-  await page.click('#pauseMusic'); await page.click('#resume'); await playing(57);
+  await page.click('#pauseMusic'); await page.click('#resume'); await playing(102.2955);
   assert.ok(await page.evaluate(()=>tracks.at(-1).offset>0.4));
   await pause(); await page.click('#pauseMusic'); await page.click('#resume');
   await page.waitForTimeout(250);
@@ -89,7 +89,7 @@ try{
   await page.click('#resume'); await page.waitForTimeout(250);
   assert.ok(await page.evaluate(()=>peak()<0.0001));
   await pause(); await page.click('#mute'); await page.click('#quit'); await playing(31.736);
-  for(const seconds of [48,53.846,57]){
+  for(const seconds of [48,53.846,102.2955]){
     await page.click('#fight'); await playing(seconds);
     await pause(); await page.click('#quit'); await playing(31.736);
   }
