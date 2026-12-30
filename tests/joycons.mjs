@@ -32,11 +32,28 @@ try{
   await page.addInitScript(()=>Object.defineProperty(navigator,'getGamepads',{value:()=>window.devices||[]}));
   await page.goto(process.env.GAME_URL||pathToFileURL('index.html').href);
   await state('menu'); await setup(); await shot('waiting');
+  assert.equal(await page.inputValue('#joyZoneP'),'50');
+  await page.click('#sideways');
+  await pair([6,7],[0,.46,0,-.46]);
+  assert.deepEqual(await page.locator('#joyLive span').allTextContents(),['Neutral','Neutral']);
+  await shot('resting');
+  await page.focus('#joyZoneL');
+  await page.keyboard.press('ArrowLeft'); await pair([6,7],[0,.46,0,-.46]);
+  assert.equal(await page.inputValue('#joyZoneL'),'45');
+  assert.equal(await page.inputValue('#joyZoneR'),'50');
+  assert.deepEqual(await page.locator('#joyLive span').allTextContents(),['Right','Neutral']);
+  await shot('calibration');
+  await page.reload(); await state('menu'); await setup();
+  await page.click('#sideways'); await pair();
+  assert.equal(await page.inputValue('#joyZoneL'),'45');
+  await page.click('#zoneReset'); await pair();
+  assert.equal(await page.inputValue('#joyZoneL'),'50');
+  await set(); await page.click('#together'); await set();
   assert.ok(await page.isDisabled('#useJoy'));
   await set(L([0])); await seats('keys1','padjoy0L');
-  assert.match(await page.textContent('#joyLive'),/Joy Lattack/);
+  assert.match(await page.textContent('#joyLive'),/Joy LNeutral attack/);
   await set(L(),R([2,9])); await seats('keys1','padjoy0P');
-  assert.match(await page.textContent('#joyLive'),/Joy L\+Rattack pause/);
+  assert.match(await page.textContent('#joyLive'),/Joy L\+RNeutral attack pause/);
   await pair([0,4,9],[1,0,0,0]); await shot('paired');
   assert.match(await page.textContent('#joyLive'),/Right attack shield pause/);
   await pair(); await page.click('#useJoy'); await seats('padjoy0P','cpu');
@@ -51,10 +68,26 @@ try{
   await set(L(),R([9])); await state('fight'); await pair(); await tap(9); await exit();
 
   await setup(); await page.click('#sideways'); await pair([14,2,20],[0,1,0,1]);
-  assert.match(await page.textContent('#joyLive'),/Joy LRight attackJoy RLeft jump shield/);
+  assert.match(await page.textContent('#joyLive'),/Joy LRight attack.*Joy RLeft jump shield/);
   await shot('sideways'); await pair();
   await page.click('#useJoy'); await seats('padjoy0L','padjoy0R'); await shot('seats');
+  // Outer shoulders and Z no longer open arenas in horizontal mode.
+  for(const grip of [4,5,6,7]) { await tap(grip); assert.ok(await page.isHidden('#stages')); }
+  await tap(18); await page.waitForSelector('#stages'); await tap(13);
   await tap(8); await fight();
+  const states=()=>page.evaluate(()=>brawl.match.fighters.map(f=>f.state));
+  await pair([4,5,6,7],[.3,.46,.21,-.48]);
+  await page.waitForTimeout(100);
+  assert.deepEqual(await states(),['free','free']);
+  assert.deepEqual(await page.evaluate(()=>brawl.match.fighters.map(f=>f.vx)),[0,0]);
+  await pair([19]); assert.deepEqual(await states(),['shield','free']);
+  await pair(); await page.waitForFunction(()=>brawl.match.fighters[0].state==='free');
+  await pair([20]); assert.deepEqual(await states(),['free','shield']);
+  await pair(); await page.waitForFunction(()=>brawl.match.fighters[1].state==='free');
+  await pair([13,3],[0,.46,0,-.48]);
+  assert.deepEqual(await page.evaluate(()=>brawl.match.fighters.map(f=>f.moveId)),['nspecial','nspecial']);
+  await pair(); await page.waitForFunction(()=>brawl.match.shots.some(s=>s.type==='eraser'));
+  await shot('eraser'); await page.waitForFunction(()=>brawl.match.fighters.every(f=>f.state==='free'));
   const start=await x(); await pair([],[0,1,0,1]); await page.waitForTimeout(150); await pair();
   const moved=await x(); assert.ok(moved[0]>start[0] && moved[1]<start[1]);
   await pair([12,2]); await pair(); await page.waitForFunction(()=>brawl.match.fighters.every(f=>f.y>0));

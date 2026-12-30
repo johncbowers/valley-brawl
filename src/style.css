@@ -134,7 +134,7 @@ table{border-collapse:collapse;width:100%}td,th{font-weight:400;text-align:left;
 #moves{display:grid;grid-template-columns:9fr 15fr 17fr 16fr 20fr;font-size:7rem;color:var(--dim);padding:0 calc(4*var(--u));margin-bottom:calc(8*var(--u))}#moves b{font-weight:400;color:var(--gold)}
 #controls #close{position:absolute;right:calc(12*var(--u));bottom:calc(10*var(--u))}
 #joySetup{position:absolute;bottom:10rem;right:78rem;color:#92f3fa;border-color:#639ec7}
-#joyPanel{height:100%;display:grid;grid-template-rows:30rem 65rem 55rem 1fr 42rem;gap:4rem}
+#joyPanel{height:100%;display:grid;grid-template-rows:26rem 55rem 46rem 28rem 1fr 36rem;gap:4rem}
 .joyHeader,#joyFoot{display:flex;align-items:center;gap:10rem}
 .joyHeader{border-bottom:1rem solid var(--edge);justify-content:space-between}
 .joyHeader h2{color:var(--gold);font-size:14rem;text-transform:uppercase;text-shadow:0 2rem #892b47}
@@ -149,9 +149,23 @@ table{border-collapse:collapse;width:100%}td,th{font-weight:400;text-align:left;
 #joyModes [aria-pressed=true]{border-color:var(--gold);background:#433450;color:var(--gold)}
 #joyModes [aria-pressed=true]:before{background:var(--gold)}
 #joyModes [aria-pressed=true] small{color:var(--snow)}
-#joyLive{display:grid;align-content:center;gap:3rem;background:#10132c;margin-top:4rem;color:var(--dim);padding:4rem 10rem;font-size:7rem}
-#joyLive div{line-height:14rem}
-#joyLive b{display:inline-block;color:var(--gold);width:92rem;font-weight:400}
+#joyTuning{display:flex;align-items:center;gap:9rem;font-size:7rem}
+#joySliders{flex:1;display:flex;gap:10rem;justify-content:center}
+#joySliders label{display:flex;align-items:center;justify-content:center;gap:6rem;flex:1;min-width:0;max-width:240rem}
+#joySliders [data-hand=L]{color:#7ee8ff}
+#joySliders [data-hand=R]{color:#ff8c83}
+#joySliders output{font-size:8rem;min-width:24rem}
+#joySliders input{flex:1;min-width:0;width:100%;height:14rem;margin:0;appearance:none;background:transparent;cursor:pointer}
+#joySliders input:focus-visible{outline:1rem solid var(--gold);outline-offset:2rem}
+#joySliders input::-webkit-slider-runnable-track{height:5rem;background:#10132c;box-shadow:0 1rem #4b5180}
+#joySliders input::-webkit-slider-thumb{appearance:none;width:10rem;height:13rem;margin-top:-4rem;background:var(--gold);box-shadow:inset 0 -2rem #c07010,0 1rem #0c122b}
+#joySliders input::-moz-range-track{height:5rem;background:#10132c}
+#joySliders input::-moz-range-thumb{width:10rem;height:13rem;border:0;border-radius:0;background:var(--gold)}
+#zoneReset{padding:4rem 6rem 5rem}
+#joyLive{display:grid;align-content:center;gap:2rem;background:#10132c;color:var(--dim);padding:3rem 10rem;font-size:7rem}
+#joyLive div{line-height:13rem;display:grid;grid-template-columns:76rem 1fr 64rem 64rem;align-items:center}
+#joyLive small{text-align:right;font-size:7rem;color:var(--dim);white-space:pre}
+#joyLive b{color:var(--gold);font-weight:400}
 #joyLive [data-hand=L] b{color:#7ee8ff}
 #joyLive [data-hand=R] b{color:#ff8c83}
 #joyLive .held{color:#8cf9bf}

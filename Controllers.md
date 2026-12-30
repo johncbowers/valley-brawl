@@ -13,8 +13,18 @@
 | Attack or confirm | B | Bottom face button |
 | Special or back | A | Right face button |
 | Jump | X or Y | Top or left face button |
-| Shield or open arenas | L, R, ZL or ZR | SL or SR |
+| Shield or open arenas | L, R, ZL or ZR | SL or SR only |
 | Start or pause | + or − | − on left, + on right |
+
+### Tuning the sticks
+
+Open **Controls → Joy-Cons** and hold the controllers as you play. The X and Y percentages show the stick's position. The action label shows what the game accepts. With your thumb resting lightly, aim for **Neutral**. If it flickers to a direction, raise the dead zone one step. Lower it if deliberate pushes feel slow. Reset returns the visible sliders to **50%**.
+
+In **Sideways**, Left and Right have separate sliders. **Together** has its own Pair setting. Settings range from 25% to 60% in five-point steps and are saved in this browser when available. The cutoff applies to each axis independently. The directional buttons on an upright pair still respond immediately.
+
+Try John on the ground. Press Special at Neutral for **Eraser Toss**, then hold straight left or right past the cutoff and press Special for **Rolling Lectern**. A queued attack or special keeps the direction from the button press, even during a landing. With a sideways Joy-Con, the outer L, R, ZL and ZR buttons are inactive. Press either small rail button to shield.
+
+### Connections
 
 **Together** uses one fighter per pair. A lone Joy-Con automatically plays sideways. **Sideways** gives each half its own fighter, including when Chrome shows one combined controller. With several sets, check the player labels before starting. If an active controller disappears, the fight pauses. Reconnect and press a button, then resume. If the device is reported differently and Resume stays disabled, leave the fight to reassign seats.
 
@@ -43,4 +53,4 @@ Two independent projects describe keyboard output for macOS. [Switch2Bridge](htt
 
 For a keyboard mapper, choose WASD in the game. Map movement to W A S D, bottom to F, right to G, top or left to Space, shoulder to H, and two spare buttons to Enter and Escape. Keyboard output will play as the keyboard seat and will not appear in the pad readout.
 
-Chrome testing on macOS used simulated standard gamepads, left and right Joy-Cons and a combined pair. Physical controllers, third-party bridges and Safari remain untested.
+Chrome testing on macOS used simulated standard gamepads, left and right Joy-Cons and a combined pair. John confirmed sideways play on physical Joy-Cons before the dead-zone and rail changes. Those adjustments, third-party bridges and Safari still need hardware testing.

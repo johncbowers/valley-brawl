@@ -50,11 +50,15 @@ function jump(m, f, power = 1) {
   emit(m, 'jump', f);
 }
 
+function moveDirection({x,y}) {
+  return {side:Math.abs(x)>0.4 ? Math.sign(x) : 0, up:y>0.5, down:y< -0.5};
+}
+
 function act(m, f, inp) {
-  const sideways = Math.abs(inp.x) > 0.4, up = inp.y > 0.5, down = inp.y < -0.5;
   if (take(f, 'special')) {
-    if (sideways) f.face = Math.sign(inp.x);
-    const id = up ? 'uspecial' : down ? 'dspecial' : sideways ? 'sspecial' : 'nspecial';
+    const {side,up,down} = moveDirection(f.specialAim || inp);
+    if (side) f.face = side;
+    const id = up ? 'uspecial' : down ? 'dspecial' : side ? 'sspecial' : 'nspecial';
     // One side special per airtime, so it can't be repeated to float home.
     if (!(id === 'sspecial' && !f.ground && f.spun) && startMove(m, f, id)) {
       if (id === 'sspecial' && !f.ground) f.spun = true;
@@ -62,10 +66,11 @@ function act(m, f, inp) {
     }
   }
   if (take(f, 'attack')) {
-    if (f.ground && sideways) f.face = Math.sign(inp.x);
-    const id = f.ground ? (up ? 'up' : down ? 'down' : sideways ? 'side' : 'jab')
-      : up ? 'uair' : down ? 'dair' : sideways ? 'fair' : 'nair';
-    if (id === 'fair') f.face = Math.sign(inp.x);
+    const {side,up,down} = moveDirection(f.attackAim || inp);
+    if (f.ground && side) f.face = side;
+    const id = f.ground ? (up ? 'up' : down ? 'down' : side ? 'side' : 'jab')
+      : up ? 'uair' : down ? 'dair' : side ? 'fair' : 'nair';
+    if (id === 'fair') f.face = side;
     return startMove(m, f, id);
   }
   if (f.buffer.jump && (f.ground || f.jumps > 0)) { f.buffer.jump = 0; jump(m, f, f.ground ? 1 : 0.94); return false; }
@@ -334,7 +339,13 @@ function lose(m, f) {
 
 function stepFighter(m, f, inp) {
   for (const b of BUTTONS) {
-    if (inp[b] && !f.prev[b]) f.buffer[b] = BUFFER; else if (f.buffer[b]) f.buffer[b]--;
+    if (inp[b] && !f.prev[b]) {
+      f.buffer[b] = BUFFER;
+      // Joy-Cons supply press-time aim, so a queued eraser can't become a
+      // dash while landing. Other inputs still aim on the execution tick.
+      if (b === 'special') f.specialAim = inp.aim;
+      if (b === 'attack') f.attackAim = inp.aim;
+    } else if (f.buffer[b]) f.buffer[b]--;
   }
   if (f.state === 'gone') {
     if (f.stocks > 0 && ++f.t > 70) {

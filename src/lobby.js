@@ -2,15 +2,16 @@ import { ARENAS } from './arenas.js';
 import { FIGHTERS, KINDS as kinds } from './fighters.js';
 import { LEVELS } from './cpu.js';
 import { PAGE, stepFace, stepPage, pageOf, pages } from './roster.js';
-import { pads, readPad, setSideways } from './input.js';
+import { pads, readPad, setSideways, JOY_ZONE, joyZone, setJoyZone } from './input.js';
 import { play, wake } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const padName = pad => pad.label || 'Pad '+(pad.index+1);
-function heldActions(pad) {
+function heldActions(pad, showNeutral=false) {
   const input=readPad(pad), actions=[];
   if(input.x) actions.push(input.x<0?'Left':'Right');
   if(input.y) actions.push(input.y<0?'Down':'Up');
+  if(showNeutral && !actions.length) actions.push('Neutral');
   for(const b of ['attack','special','jump','shield']) if(input[b]) actions.push(b);
   if(pad.buttons[9]?.pressed) actions.push('pause');
   return actions.join(' ');
@@ -343,23 +344,66 @@ export function createLobby(view, face, start) {
     if(players.length===1 && slots.slice(1).every(s=>s.by==='off')) slots[1].by='cpu';
     showJoy(false); $('close').click(); edit(0);
   };
+  // Sideways players can have different resting pressure. Keep the paired
+  // setting independent, and don't replace a focused slider as the stick moves.
+  const sliders = ['P','L','R'].map(hand=>{
+    const label=document.createElement('label'), slider=document.createElement('input');
+    label.dataset.hand=hand;
+    const name=hand==='P'?'Pair':hand==='L'?'Left':'Right';
+    const value=document.createElement('output');
+    slider.type='range'; slider.id='joyZone'+hand;
+    slider.setAttribute('aria-label',name+' Joy-Con dead zone');
+    Object.assign(slider,{min:JOY_ZONE.min,max:JOY_ZONE.max,step:JOY_ZONE.step});
+    value.htmlFor.add(slider.id);
+    label.append(name,slider,value); $('joySliders').append(label);
+    const update=()=>{
+      slider.value=joyZone(hand);
+      slider.setAttribute('aria-valuetext',slider.value+' percent');
+      value.value=slider.value+'%';
+    };
+    slider.oninput=()=>{setJoyZone(hand,slider.valueAsNumber);update();};
+    update();
+    return {hand,label,update};
+  });
+  $('zoneReset').onclick=()=>{
+    for(const {hand,label,update} of sliders) if(!label.hidden) {
+      setJoyZone(hand,JOY_ZONE.initial); update();
+    }
+    sound();
+  };
+  // Raw stick travel alongside the accepted input makes it possible to tune
+  // the resting position even when the game is ignoring every small push.
+  const tilt=v=>{
+    const percent=Math.round((v||0)*100);
+    return (percent>0?'+':'')+percent+'%';
+  };
   let lastReadout='';
   function showInputs(list) {
     const players=joyPads(list), n=players.length;
-    const signals=players.map(p=>heldActions(p));
+    const signals=players.map(p=>heldActions(p,true));
+    const axes=players.map(p=>[tilt(p.axes[0]),tilt(-p.axes[1])]);
     const split=$('sideways').getAttribute('aria-pressed')==='true';
     const canUse=available(players);
-    const key=[list.length,split,canUse,...players.map((p,i)=>p.index+signals[i])].join('/');
+    const key=[list.length,split,canUse,...players.map((p,i)=>p.index+signals[i]+axes[i])].join('/');
     if(key===lastReadout) return;
     lastReadout=key;
+    const hands=split ? ['L','R'] : n ? players.map(p=>p.joy) : ['P'];
+    for(const {hand,label} of sliders) label.hidden=!hands.includes(hand);
     const count=players.reduce((sum,p)=>sum+(p.joy==='P'?2:1),0);
     $('joyCount').textContent=count ? count+' connected' : 'Waiting for input';
     $('joyLive').replaceChildren(...players.map((p,i)=>{
       const line=document.createElement('div'), label=document.createElement('b');
       label.textContent=p.label;
       line.dataset.hand=p.joy;
-      line.classList.toggle('held',!!signals[i]);
-      line.append(label,signals[i] || 'Ready');
+      line.classList.toggle('held',signals[i]!=='Neutral');
+      const actions=document.createElement('span');
+      actions.textContent=signals[i];
+      line.append(label,actions);
+      axes[i].forEach((value,j)=>{
+        const raw=document.createElement('small');
+        raw.textContent=(j?'Y ':'X ')+value;
+        line.append(raw);
+      });
       return line;
     }));
     if(!n) $('joyLive').textContent=list.length ?

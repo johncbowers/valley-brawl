@@ -22,16 +22,20 @@ function sideways(pad, hand, composite) {
   const axes = !vertical ? [x,y] : left ? [y,-x] :
     composite || pad.axes.length >= 4 ? [-ry,rx] : [-y,x];
   const buttons = face(pad,!vertical ? [0,1,2,3] : left ? [14,13,12,15] : [1,3,0,2]);
-  buttons[4] = button(!vertical ? pressed(pad,4,5,6,7,8) :
-    left ? pressed(pad,4,6,18,19) : pressed(pad,5,7,20,21));
+  // In horizontal standard reports Chrome puts SL/SR at 4/5 and the outer
+  // shoulder at 8. Keep the grip buttons separate until we join a pair.
+  buttons[4] = button(!vertical ? pressed(pad,4,5) :
+    left ? pressed(pad,18,19) : pressed(pad,20,21));
+  const grip = !vertical ? pressed(pad,6,7,8) :
+    left ? pressed(pad,4,6) : pressed(pad,5,7);
   buttons[9] = button(pressed(pad,vertical && left ? 8 : 9));
-  return {axes,buttons};
+  return {axes,buttons,grip};
 }
 
 function upright(left,right) {
   // Undo the two sideways button rotations. Only the left stick moves.
   const buttons = face(right,[2,0,3,1]);
-  buttons[4] = button(pressed(left,4) || pressed(right,4));
+  buttons[4] = button(left.grip || right.grip || pressed(left,4) || pressed(right,4));
   buttons[9] = button(pressed(left,9) || pressed(right,9));
   buttons.length = 12;
   buttons.push(...face(left,[2,1,0,3]));
@@ -65,7 +69,7 @@ export function createJoyRouter() {
       const id = 'joy'+n;
       const emit = (hand,pad) => {
         const label = 'Joy '+(hand==='P' ? 'L+R' : hand)+(n ? ' '+(n+1) : '');
-        out.push({...pad,index:id+hand,joy:hand,label});
+        out.push({axes:pad.axes, buttons:pad.buttons, index:id+hand, joy:hand, label});
       };
       // A solo player who starts sideways stays sideways through hot-plug.
       const solo = playing.some(p=>p.by==='pad'+id+'L' || p.by==='pad'+id+'R');
