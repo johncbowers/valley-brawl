@@ -14,6 +14,11 @@ Open **Valley Brawlers.html** directly for offline local play. The first match i
 
 Try **Side + Special** for Thomas's returning cap, Chris's Detroit Coney Rush or Will's Sloth Express. Maddy uses the same input for Cone Zone. For the first keyboard player, hold A or D and press G.
 
+### John
+
+Tap **G** with the stick centered for **Icosa Toss**. The spinning solid shatters on impact. Hold left or right and press **G** for **Rolling Lectern**.
+
+
 ### Phil, The Geometer
 
 From John, press S and then A to select Phil. His dark red FSU cap and orange-laced approach shoes stay on through the whole move set.

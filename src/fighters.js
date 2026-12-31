@@ -6,9 +6,9 @@ const hit = (startup, active, recovery, dmg, angle, base, growth, boxes, extra =
 export const FIGHTERS = {
   john: {
     guard: 'Bowers', builtInPortrait: true, accent: '#f0a030', style: 'power',
-    tip: 'Block their landing with an eraser. Roll in behind it.',
+    tip: 'Toss a spinning icosahedron. Catch them in the burst.',
     name: 'John', title: 'The Professor', weight: 104, run: 6.4, air: 5.6, jump: 11.6, gravity: 29, fall: 14,
-    specials: ['Eraser Toss', 'Rolling Lectern', 'Paper Updraft', 'Elbow Patch Drop'],
+    specials: ['Icosa Toss', 'Rolling Lectern', 'Paper Updraft', 'Elbow Patch Drop'],
     moves: {
       jab: hit(4, 3, 9, 4, 60, 4, 2.5, [[0.75, 1.25, 0.38]]),
       side: hit(13, 4, 20, 14, 38, 7, 9, [[0.95, 1.2, 0.52]], { charge: true, lunge: 3 }),
@@ -18,7 +18,7 @@ export const FIGHTERS = {
       fair: hit(9, 4, 14, 11, 42, 6, 8, [[0.75, 1.1, 0.5]]),
       uair: hit(6, 5, 13, 9, 84, 6, 8, [[0.1, 1.95, 0.55]]),
       dair: hit(13, 5, 17, 12, -78, 6, 7, [[0.1, -0.1, 0.5]]),
-      nspecial: hit(14, 1, 16, 0, 0, 0, 0, [], { shoot: 'eraser', limit: 1 }),
+      nspecial: hit(14, 1, 16, 0, 0, 0, 0, [], { shoot: 'icosahedron', limit: 1 }),
       sspecial: hit(14, 26, 22, 11, 48, 7, 7, [[0.85, 0.8, 0.6]], { dash: 10.5, prop: 'lectern', once: true }),
       uspecial: hit(6, 18, 6, 2, 80, 4, 1, [[0, 1.0, 0.95]], { rise: 15, multi: 5, prop: 'papers', helpless: true }),
       dspecial: hit(12, 60, 18, 13, 62, 6.5, 8, [[0.2, 0.45, 0.62]], { drop: true }),

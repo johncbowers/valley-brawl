@@ -146,9 +146,6 @@ export function drawPortrait(kind, look, size = 48, zoom = 1.4) {
   return k ? dyed(face, k) : face;
 }
 
-export function drawEraser(s, x, y, angle) {
-  layers(s, local(x, y, angle), [-7, -4, 7, 4], [{ c: hex('#b87838'), poly: [[-6, -3.4], [6, -3.4], [6, 0], [-6, 0]] }, { c: hex('#e0a860'), w: 1, path: [[-5, -2.8], [5, -2.8]], clip: true }, { c: hex('#505868'), poly: [[-6, 0], [6, 0], [6, 3.6], [-6, 3.6]] }, { c: hex('#e8ecf0'), w: 1.1, path: [[-6, 3], [6, 3]], clip: true }], INK);
-}
 
 // Props
 export function drawLectern() {

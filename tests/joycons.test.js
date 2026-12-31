@@ -101,7 +101,7 @@ function horizontal(hand,x,y=0,buttons=[]) {
 }
 const duel=()=>createMatch([{kind:'john'},{kind:'thomas'}],{arena:'western'});
 
-test('John stays still and throws the eraser through 50% tilt on both sideways controllers',()=>{
+test('John stays still and throws the icosahedron through 50% tilt on both sideways controllers',()=>{
   for(const [hand,special] of [['L',13],['R',3]]) for(const sign of [-1,1]) {
     for(const amount of [0,.26,.40,.41,.46,.5,.51,.8,1]){
       const x=sign*amount, side=amount>.5;
@@ -115,7 +115,7 @@ test('John stays still and throws the eraser through 50% tilt on both sideways c
       step(m,[horizontal(hand,x,.28,[special])]);
       assert.equal(f.moveId,side?'sspecial':'nspecial');
       for(let i=0;i<15;i++)step(m,[input]);
-      assert.equal(m.shots.some(s=>s.type==='eraser'),!side);
+      assert.equal(m.shots.some(s=>s.type==='icosahedron'),!side);
     }
   }
 });

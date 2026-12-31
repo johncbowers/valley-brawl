@@ -122,7 +122,7 @@ function shoot(m, f, type) {
   // at eye level so a crouching opponent can let it pass overhead.
   if (type === 'espresso') m.shots.push({ ...base, x: f.x+f.face*1.04, y:f.y+1.65, vx: f.face*9.8, vy: 0.45, life: 23, r: 0.25, dmg: 8, angle: 65, base: 5.7, growth: 5.1 });
   if (type === 'packing') m.shots.push({ ...base, x: f.x+f.face*1.04, y:f.y+1.82, vx: f.face*8.5, vy: 0, life: 59, r: 0.42, dmg: 10, angle: 37, base: 6.1, growth: 6.1 });
-  if (type === 'eraser') m.shots.push({ ...base, vx: f.face * 11, vy: 3.8, life: 80, r: 0.25, dmg: 7, angle: 58, base: 5, growth: 4 });
+  if (type === 'icosahedron') m.shots.push({ ...base, vx: f.face * 11, vy: 3.8, life: 80, r: 0.25, dmg: 7, angle: 58, base: 5, growth: 4 });
   // The sound wave starts strong and wide, then fades as it travels.
   if (type === 'chord') m.shots.push({ ...base, vx: f.face * 10, vy: 0, y: f.y + 1, life: 34, r: 0.45, dmg: 7, angle: 32, base: 5.5, growth: 3.5 });
   if (type === 'sloth') m.shots.push({ ...base, vx: 0, vy: 0, life: f.move.active + 1, r: 0.33, dmg: 9, angle: 48, base: 6, growth: 7 });
@@ -152,7 +152,7 @@ function stepShots(m) {
     if (s.type === 'cardinal') s.vy += 11.2 * DT;
     if (s.type === 'trowel') s.vy -= 17 * DT;
     if (s.type === 'espresso') s.vy -= 24 * DT;
-    if (s.type === 'eraser') s.vy -= 13 * DT;
+    if (s.type === 'icosahedron') s.vy -= 13 * DT;
     if (s.type === 'chord') { s.r = Math.min(0.85, s.r + 0.02); s.dmg = 7 - s.t * 0.1; }
     if (s.type === 'cap') {
       if (s.t < 30) s.vx *= 0.955;
@@ -170,9 +170,9 @@ function stepShots(m) {
       emit(m, 'dig', o, {x:s.x, y:0});
       continue;
     }
-    if (s.type === 'eraser') {
+    if (s.type === 'icosahedron') {
       const floor = [{ x: 0, y: 0, half: STAGE.half }, ...m.platforms].some(p => wasY >= p.y && s.y <= p.y + 0.05 && Math.abs(s.x - p.x) <= p.half);
-      if (floor || m.fighters.some(f => f.slot !== s.owner && touches(f, s.x, s.y, s.r))) { dust(m, o, s); continue; }
+      if (floor || m.fighters.some(f => f.slot !== s.owner && touches(f, s.x, s.y, s.r))) { shatter(m, o, s); continue; }
     }
     if (s.t >= s.life || s.passive) continue;
     for (const f of m.fighters) {
@@ -190,9 +190,9 @@ function stepShots(m) {
   m.shots = m.shots.filter(s => s.t < s.life && Math.abs(s.x) < STAGE.blast.x && s.y > STAGE.blast.bottom);
 }
 
-// The eraser bursts: everyone in the chalk cloud is hit and thrown away from its middle.
-function dust(m, owner, s) {
-  s.life = 0; m.events.push({ type: 'dust', slot: s.owner, x: s.x, y: s.y });
+// The icosahedron bursts: everyone in the blast is hit and thrown away from its middle.
+function shatter(m, owner, s) {
+  s.life = 0; m.events.push({ type: 'shatter', slot: s.owner, x: s.x, y: s.y });
   for (const f of m.fighters) if (f.slot !== s.owner && touches(f, s.x, s.y, 1.15)) strike(m, owner, f, s, Math.sign(f.x - s.x) || s.dir, 1, s);
 }
 
@@ -347,7 +347,7 @@ function stepFighter(m, f, inp) {
   for (const b of BUTTONS) {
     if (inp[b] && !f.prev[b]) {
       f.buffer[b] = BUFFER;
-      // Joy-Cons supply press-time aim, so a queued eraser can't become a
+      // Joy-Cons supply press-time aim, so a queued icosahedron can't become a
       // dash while landing. Other inputs still aim on the execution tick.
       if (b === 'special') f.specialAim = inp.aim;
       if (b === 'attack') f.attackAim = inp.aim;

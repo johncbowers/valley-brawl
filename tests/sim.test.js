@@ -65,9 +65,9 @@ test('the flung cap comes back and only one is out at a time', () => {
   assert.equal(m.shots.length, 0);
 });
 
-test('an eraser bursts and its chalk cloud reaches a rival it never touched', () => {
+test('an icosahedron bursts and its blast reaches a rival it never touched', () => {
   const m = duel('john', 'thomas'); let hitAt = null; place(m.fighters[0], -4); place(m.fighters[1], 5);
-  for (let i = 0; i < 90; i++) { const e = run(m, 1, i ? {} : { special: true }).find(v => v.type === 'dust'); if (e) hitAt = e.x; }
+  for (let i = 0; i < 90; i++) { const e = run(m, 1, i ? {} : { special: true }).find(v => v.type === 'shatter'); if (e) hitAt = e.x; }
   assert.ok(hitAt > -2 && hitAt < 5, 'burst on the ground');
   const n = duel('john', 'thomas'); place(n.fighters[0], -4); place(n.fighters[1], hitAt + 1.1);
   run(n, 90, tap({ special: true })); assert.ok(n.fighters[1].damage > 0);

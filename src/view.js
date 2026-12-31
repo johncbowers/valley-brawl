@@ -1,5 +1,6 @@
+import { solidFrame, shatter } from './icosahedron.js';
 // Draws everything onto one small canvas of real pixels, which the page then scales by a whole number.
-import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawLectern, drawWheel, drawCap, drawSloth, drawPaper, drawEraser, selectArt, FRAME } from './sprites.js';
+import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawLectern, drawWheel, drawCap, drawSloth, drawPaper, selectArt, FRAME } from './sprites.js';
 import { paintQuad, paintBalcony, FLOOR, ORIGIN } from './quad2d.js';
 import { Sheet, hex } from './pixels.js';
 import { STAGE, platformsAt, riverAt, PX } from './arenas.js';
@@ -29,7 +30,7 @@ export function createView(canvas) {
   const quad = paintQuad(), back = picture(quad.back), front = picture(quad.front), balcony = picture(paintBalcony(Math.round(STAGE.balcony * 2 * PX)));
   const lectern = picture(drawLectern()), wheels = [0, 1, 2, 3].map(i => picture(drawWheel(i * Math.PI / 20))), caps = [0, 1, 2, 1].map(n => picture(drawCap(n))), papers = [0, 1, 2, 3, 4, 5].map(n => picture(drawPaper(n)));
   const sloths = [0, 1, 2].map(i => picture(drawSloth(i)));
-  const erasers = Array.from({ length: 8 }, (_, i) => { const s = new Sheet(18, 18); drawEraser(s, 9, 9, i * Math.PI / 4); return picture(s); });
+  const solids = Array.from({length:36},(_,i)=>picture(solidFrame(i*Math.PI/18)));
   const flakes = Array.from({ length: 90 }, (_, i) => ({ x: i * 97 % W, y: i * 53 % H, v: 0.3 + i % 4 * 0.16 }));
 
   // Each drawing is made once, the first time it is needed; warm() gets ahead of that while the menu is up.
@@ -108,7 +109,7 @@ export function createView(canvas) {
       const f = m.fighters[e.slot];
       if (e.type === 'burst') spray(14,e.x,e.y,e.coffee ? ['#733318','#ffa12e','#fff0be'] : ['#ffc14f','#36f4df','#fff2c5'],2.8,15,{up:0.8});
       if (e.type === 'hit') { const k = Math.min(2, e.power / 9); add('spark', e.x, e.y, 9 + k * 3, { size: 9 + k * 10 }); spray(5 + k * 8, e.x, e.y, FIRE, 1.6 + k * 1.3, 20, { dir: e.dir }); shake = Math.max(shake, e.dmg > 8 ? 2 + k * 2 : 1); }
-      else if (e.type === 'dust') { add('chalk', e.x, e.y + 0.25, 44); spray(20, e.x, e.y, SNOW, 2.4, 30, { up: 1 }); shake = Math.max(shake, 3); }
+      else if (e.type === 'shatter') { add('shatter',e.x,e.y,23); spray(16,e.x,e.y,['#68ffff','#ffe35b'],3,16); shake=Math.max(shake,3); }
       else if (e.type === 'land' && e.speed > 5) spray(8, e.x, e.y + 0.03, SNOW, 1.2, 16, { up: 0.8 });
       else if (e.type === 'jump') { spray(6, e.x, e.y + 0.03, SNOW, 1, 14); if (f && f.jumps === 0) add('ring', e.x, e.y + 0.1, 12); }
       else if (e.type === 'slam') { spray(26, e.x, e.y + 0.05, SNOW, 3, 26, { up: 1.6 }); shake = 5; }
@@ -129,7 +130,7 @@ export function createView(canvas) {
       if (e.type === 'spark') { const n = Math.floor(k * 4), r = e.size * [0.7, 1.15, 1, 0.6][Math.min(3, n)], c = e.cool ? ['#f8f8f8', '#a8d0f8', '#4878d8'] : ['#f8f8f8', '#f8e070', '#f07820']; star(x, y, r, c[2], 8, n * 0.3); star(x, y, r * 0.72, c[1], 8, n * 0.3); if (n < 3) star(x, y, r * 0.42, c[0], 8, n * 0.3); }
       else if (e.type === 'ring') disc(x, y, 5 + k * 12, k > 0.6 ? '#7888b8' : '#d8e8f8', 4 + k * 12);
       else if (e.type === 'glint') { const r = 10 * Math.sin(k * Math.PI); rect(x - r, y, r * 2 + 1, 1, '#f8f8f8'); rect(x, y - r, 1, r * 2 + 1, '#f8f8f8'); rect(x - 1, y - 1, 3, 3, '#f8f8f8'); }
-      else if (e.type === 'chalk') for (const [n, c] of [[0, '#8898c0'], [1, '#c8d4e8'], [2, '#f8f8f8']]) for (let i = 0; i < 14; i++) { const a = i * 2.4, d = (8 + i * 2.9) * (0.5 + k), r = (13 - i * 0.4) * Math.sin(Math.min(1, k * 1.5 + 0.3) * Math.PI) - n * 2.6; if (r > 0.6) disc(x + Math.cos(a) * d - n * 1.6, y + Math.sin(a) * d * 0.8 - k * 12 - n * 2, r, c); }
+      else if (e.type === 'shatter') shatter(g,x,y,k,1.15*PX);
       else if (e.type === 'ko') { // A beam of flat bands shooting in from where they left.
         const bx = Math.max(0, Math.min(W, x)), by = Math.max(0, Math.min(H, y)), len = 190 * Math.min(1, k * 3); [[26, e.c], [17, '#f8e070'], [8, '#f8f8f8']].forEach(([w, c]) => { const h = w * (1 - k); g.fillStyle = c; for (let i = 0; i < len; i += 2) { const t = h * (1 - i / 200) + (i >> 1) % 3; if (e.dx) g.fillRect(bx + e.dx * i - (e.dx < 0 ? 2 : 0), Math.round(by - t), 2, Math.round(t * 2)); else g.fillRect(Math.round(bx - t), by - e.dy * i - (e.dy > 0 ? 2 : 0), Math.round(t * 2), 2); } }); }
       else if (e.type === 'bell') { const bx = W / 2 - cam.x * FAR + ox, by = GROUND - FLOOR + 67 + cam.y * FAR; for (let i = 0; i < 3; i++) { const r = (e.t * 0.8 + i * 14) % 42 + 8; if (r < 44) disc(bx, by, r, '#f8d070', r - 1); } }
@@ -171,6 +172,7 @@ export function createView(canvas) {
     const img=sprite(a.kind, a.look, pose, f.face);
     if(f.spec.faculty) lab.behind(f,x,y,img);
     body(img, x + jolt, y + (f.state === 'ledge' ? 32 : 0));
+    if(v?.shoot==='icosahedron' && f.t<=v.startup) put(solids[f.t%36],x-28*f.face-18,y-122,f.face<0);
     if(f.spec.faculty) lab.front(f,m,x,y);
     if (a.kind === 'kellie' && v?.prop) kit.effect(f, pose, x + jolt, y);
     if (a.kind === 'kris') pack(g, f, x + jolt, y);
@@ -216,7 +218,13 @@ export function createView(canvas) {
         g.save(); g.translate(x,y); g.scale(s.dir,1);
         g.drawImage(coffee,64*(Math.floor(s.t/3)%3),0,64,64,-46,-32,64,64); g.restore();
       }
-      else if (s.type === 'eraser') put(erasers[(s.t >> 1) % 8], x - 9, y - 9, s.dir < 0);
+      else if (s.type === 'icosahedron') {
+        for (let j=Math.min(5,s.t);j>0;j--) {
+          const u=x-j*s.dir*8, v=y+j*s.vy*.8;
+          star(u,v,8-j,j%2?'#ffb428':'#64ffff',4,j*.6);
+        }
+        put(solids[(s.t+14)%36],x-18,y-18,s.dir<0);
+      }
       else if (s.type === 'sloth') {
         const frame = s.t <= 5 ? 0 : s.t <= 23 ? 1 : 2;
         put(sloths[frame], x - 24, y - 22, s.vx < 0);

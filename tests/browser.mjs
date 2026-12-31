@@ -17,7 +17,7 @@ try {
   const y0 = await slot(0, 'y'); await page.keyboard.press('Space', { delay: 60 }); await page.waitForTimeout(120); assert.ok(await slot(0, 'y') > y0, 'Space jumps');
   await page.keyboard.press('Space', { delay: 60 }); assert.equal(await slot(0, 'jumps'), 0, 'second jump in the air'); await shot('fight');
   await page.waitForFunction(() => brawl.match.fighters[0].state === 'free'); await page.keyboard.press('KeyG', { delay: 60 });
-  await page.waitForFunction(() => brawl.match.shots.some(s => s.type === 'eraser')); await shot('eraser');
+  await page.waitForFunction(() => brawl.match.shots.some(s => s.type === 'icosahedron')); await shot('icosahedron');
   const fps = await page.evaluate(() => new Promise(r => { let n = 0; const t = performance.now(), f = () => { n++; const d = performance.now() - t; d < 1200 ? requestAnimationFrame(f) : r(n / d * 1000); }; f(); })); console.log('frames per second', Math.round(fps)); assert.ok(fps > 50);
   await page.keyboard.press('Escape'); await state('paused'); await shot('paused'); await page.addStyleTag({ content: '.posing #pause{display:none!important}' }); await page.evaluate(() => document.body.classList.add('posing'));
   // Stage moves while paused and take their pictures.

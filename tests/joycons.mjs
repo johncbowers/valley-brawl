@@ -86,8 +86,8 @@ try{
   await pair(); await page.waitForFunction(()=>brawl.match.fighters[1].state==='free');
   await pair([13,3],[0,.46,0,-.48]);
   assert.deepEqual(await page.evaluate(()=>brawl.match.fighters.map(f=>f.moveId)),['nspecial','nspecial']);
-  await pair(); await page.waitForFunction(()=>brawl.match.shots.some(s=>s.type==='eraser'));
-  await shot('eraser'); await page.waitForFunction(()=>brawl.match.fighters.every(f=>f.state==='free'));
+  await pair(); await page.waitForFunction(()=>brawl.match.shots.some(s=>s.type==='icosahedron'));
+  await shot('icosahedron'); await page.waitForFunction(()=>brawl.match.fighters.every(f=>f.state==='free'));
   const start=await x(); await pair([],[0,1,0,1]); await page.waitForTimeout(150); await pair();
   const moved=await x(); assert.ok(moved[0]>start[0] && moved[1]<start[1]);
   await pair([12,2]); await pair(); await page.waitForFunction(()=>brawl.match.fighters.every(f=>f.y>0));

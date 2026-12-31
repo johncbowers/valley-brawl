@@ -38,7 +38,7 @@ function signature(me, foe, dir, dist, dy, shots, r) {
       if(facing && dist>2.2 && dist<7.6 && r<0.53) return {};
       break;
     case 'john':
-      if (dist > 2.6 && dist < 8.8 && facing && r < 0.36 && !active('eraser')) return {};
+      if (dist > 2.6 && dist < 8.8 && facing && r < 0.36 && !active('icosahedron')) return {};
       if (dist > 2 && dist < 4.8 && dash && r < 0.5) return { x: dir };
       break;
     case 'thomas':
