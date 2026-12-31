@@ -16,6 +16,21 @@
 | Shield or open arenas | L, R, ZL or ZR | SL or SR only |
 | Start or pause | + or − | − on left, + on right |
 
+### Picking fighters together
+
+Select **Sideways** and click **Use P1 + P2**. Gold is P1 (Joy L) and blue is P2 (Joy R). Move both sticks at the same time. Each half controls its own portrait, highlight and roster page. Move up or down past the grid to reach more fighters.
+
+| Face button with the stick on the left | During selection |
+|---|---|
+| Bottom | Lock your fighter and show Ready |
+| Right | Unlock your fighter to edit |
+| Top | Roll a different fighter for your seat |
+| Left | Turn your page. With one CPU this button changes its level instead. |
+
+Both players can pick the same fighter. The second player to land on that fighter gets a different outfit. **SL** or **SR** opens the arena picker. The player shown above the arenas controls it. Bottom accepts, Right cancels. Press **+** or **−** to fight with the displayed picks at any time during fighter selection. Locks are optional.
+
+For a quick check, move the left stick up from John and the right stick down from Thomas together. You should see Kris on the left and Maddy on the right. Lock Kris and try moving both sticks again. Only Maddy's side should change.
+
 ### Tuning the sticks
 
 Open **Controls → Joy-Cons** and hold the controllers as you play. The X and Y percentages show the stick's position. The action label shows what the game accepts. With your thumb resting lightly, aim for **Neutral**. If it flickers to a direction, raise the dead zone one step. Lower it if deliberate pushes feel slow. Reset returns the visible sliders to **50%**.

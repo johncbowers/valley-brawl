@@ -176,3 +176,65 @@ table{border-collapse:collapse;width:100%}td,th{font-weight:400;text-align:left;
 #useJoy{background:var(--gold);box-shadow:inset 0 -2rem #c07010}
 #useJoy:disabled{background:#606991;box-shadow:none;color:#252944;cursor:default}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* Each player has a persistent gallery. Art stays upright on either side. */
+#stations{position:absolute;inset:42rem 11rem 111rem;display:grid;grid-template-columns:1fr 1fr;gap:9rem 12rem}
+.station{isolation:isolate;display:grid;position:relative;background:#161935;grid-template-columns:127rem 1fr;grid-template-rows:28rem 115rem 28rem;grid-template-areas:"art head" "art grid" "art nav";box-shadow:0 0 0 1rem var(--tag),0 0 0 3rem #090c20}
+.station.right{grid-template-columns:1fr 127rem;grid-template-areas:"head art" "grid art" "nav art"}
+.poster{grid-area:art;position:relative;overflow:hidden;background:linear-gradient(135deg,var(--tag) -58%,transparent 76%),repeating-linear-gradient(130deg,#ffffff08 0 3rem,transparent 3rem 9rem),#191933}
+.poster:before,.poster:after{content:'';position:absolute;background:var(--tag);width:240rem;height:7rem;top:58rem;left:-53rem;transform:rotate(-34deg);opacity:.45}
+.poster:after{top:70rem;height:2rem;z-index:-1}
+.poster{isolation:isolate}
+.station.right .poster:before,.station.right .poster:after{transform:rotate(34deg)}
+.poster img{position:absolute;left:50%;transform:translateX(-50%);height:176rem;top:2rem;filter:drop-shadow(3rem 3rem #100c2790)}
+.poster img.group{height:137rem;max-width:100%;object-fit:contain}
+.nameplate{position:absolute;inset:auto 0 0;display:grid;justify-items:center;background:#0d112bea;padding:4rem 0 3rem;border-top:2rem solid var(--tag)}
+.nameplate b{font-size:13rem;line-height:17rem;font-weight:400;text-transform:uppercase;color:var(--tag)}
+.nameplate span{font-size:6rem;line-height:10rem}
+.stationHead,.stationNav{display:flex;align-items:center;margin:0 6rem;gap:5rem}
+.stationHead{grid-area:head;font-size:7rem}
+.stationHead b{background:var(--tag);font-size:9rem;font-weight:400;padding:4rem 4rem 2rem;line-height:12rem;color:var(--ink)}
+.stationNav{grid-area:nav;font-size:7rem;color:#c6d1ee}
+.stationNav button,.stationHead button{background:#353c66;border-color:#6373a0;color:white;font-size:7rem;padding:4rem 5rem 5rem;box-shadow:inset 0 -2rem #232947}
+.station .lock,.station .roll{margin-left:auto}
+.station .lock{min-width:48rem;color:var(--tag);border-color:var(--tag);background:#212647;box-shadow:none}
+.ready .lock{background:var(--tag);color:var(--ink);text-transform:uppercase}
+.ready .nameplate{background:var(--tag);color:var(--ink)}
+.ready .nameplate b{color:inherit}
+.faces{grid-area:grid;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:5rem;padding:3rem 7rem}
+.faces.short{grid-template-columns:repeat(auto-fit,minmax(38rem,1fr))}
+.faces .tile img{height:39rem;top:0}
+.faces.short img{height:auto;width:100%;top:50%;transform:translateY(-55%)}
+.faces.short .stance img{width:122%;max-height:90%;object-fit:contain}
+.faces .tile b{font-size:6rem;line-height:10rem}
+.ready .tile:disabled{opacity:.36}
+.ready .active:disabled{opacity:1}
+.multi aside{top:auto;left:11rem;bottom:5rem;width:155rem;height:26rem;z-index:1}
+.multi #arena{height:100%;display:grid;grid-template-columns:44rem 1fr;grid-template-rows:14rem 10rem}
+.multi #arena img{width:44rem;height:24rem;grid-row:1/3}
+.multi #arena b{padding:0;font-size:7rem;line-height:14rem}
+.multi #arena span{font-size:6rem;line-height:10rem}
+.multi #seatHelp{display:none}
+.multi>footer{padding-left:178rem}
+.multi #legend{display:grid;grid-template-columns:94rem auto;gap:3rem 12rem;font-size:7rem;white-space:nowrap}
+.multi #fight small{margin-right:7rem}
+.multi #fight{flex:none}
+.multi .slot:not(.off){border-color:var(--tag);box-shadow:0 2rem #090b20}
+.multi .slot.active .whoPick:focus-visible{outline-color:var(--tag)}
+/* Extra seats retain the same six directional targets and independent pages. */
+#stations.compact{grid-auto-rows:81rem}
+.compact .station{grid-template-rows:24rem 1fr 24rem;grid-template-columns:74rem 1fr 88rem;grid-template-areas:"art head grid" "art head grid" "art nav grid"}
+.compact .stationHead{display:grid;grid-template-columns:auto 1fr;place-content:center;gap:5rem 4rem}
+.compact .stationHead b{font-size:7rem;text-align:center;padding:2rem 3rem}
+.compact .lock{grid-column:1/3;width:100%}
+.compact .poster img{height:83rem;top:0}
+.compact .poster img.group{height:64rem}
+.compact .nameplate{padding:2rem 0}
+.compact .nameplate b{font-size:8rem;line-height:10rem}
+.compact .nameplate span,.compact .roll,.compact .tile b{display:none}
+.compact .stationNav{justify-content:space-between}
+.compact .stationNav button{padding:4rem 8rem}
+.compact .faces{padding:5rem 5rem 5rem 0;gap:4rem}
+.compact .faces.short{grid-template-columns:repeat(auto-fit,minmax(23rem,1fr))}
+.compact .tile img{height:26rem;top:3rem}
+.compact .short img{height:auto;top:50%}
+.compact .short .stance img{transform:translateY(-50%)}

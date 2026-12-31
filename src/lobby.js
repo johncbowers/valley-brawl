@@ -1,3 +1,4 @@
+import { createStation } from './stations.js';
 import { ARENAS } from './arenas.js';
 import { FIGHTERS, KINDS as kinds } from './fighters.js';
 import { LEVELS } from './cpu.js';
@@ -44,8 +45,35 @@ export function createLobby(view, face, start) {
   const pictures = {}, thumbs = {};
   let active=0, arena='quad', candidate=0, lastProfile='', history=new Set();
   const inMenu = () => document.body.dataset.state === 'menu';
-  const chosen = () => slots.map((s,slot)=>({...s,slot})).filter(p=>p.by!=='off')
-    .map((p,i,all)=>({...p, look:all.slice(0,i).filter(o=>o.kind===p.kind).length}));
+  const locks=new Set(), outfits=new Map();
+  const multiplePads=()=>slots.filter(s=>s.by.startsWith('pad')).length>=2;
+  function chosen() {
+    // Keep each preview stable when a second player crosses the same face.
+    // The newcomer takes the first free outfit, even if their seat is P1.
+    const on=slots.map((s,slot)=>({...s,slot})).filter(p=>p.by!=='off');
+    for(const p of on) {
+      const prior=outfits.get(p.slot);
+      if(prior?.by===p.by && prior.kind===p.kind) p.look=prior.look;
+    }
+    for(const p of on) if(p.look===undefined) {
+      let look=0;
+      while(on.some(o=>o.kind===p.kind && o.look===look)) look++;
+      p.look=look;
+    }
+    return on;
+  }
+  function lock(i,ready) {
+    if(!multiplePads() || locks.has(i)===ready) return;
+    if(ready) locks.add(i);
+    else locks.delete(i);
+    sound(); redraw();
+  }
+  let stations;
+  const makeStations=()=>slots.map((_,i)=>createStation($('stations'),i,{
+    face, stance:k=>pictures['stance-'+k+'0'] ||= view.stance(k,0),
+    artwork:p=>pictures[p.kind+p.look] ||= view.artwork(p.kind,p.look),
+    pick:choose, random, lock,
+  }));
 
   const tiles = kinds.map((k,i)=>{
     const tile=button('tile',FIGHTERS[k].name);
@@ -99,8 +127,8 @@ export function createLobby(view, face, start) {
       if(motion.parentNode!==stages[candidate]) stages[candidate].prepend(motion);
     }
   }
-  function redraw() {
-    const on=chosen(), p=on.find(s=>s.slot===active), slot=slots[active];
+  function drawSolo(on) {
+    const p=on.find(s=>s.slot===active), slot=slots[active];
     const focus=p || {...slot,slot:active,look:0};
     const key=focus.kind+focus.look, info=FIGHTERS[focus.kind];
     $('menu').style.setProperty('--tag',tagColor(focus));
@@ -135,15 +163,54 @@ export function createLobby(view, face, start) {
       flag.textContent=label(player); flag.style.setProperty('--flag',tagColor(player));
       tiles[kinds.indexOf(player.kind)].flags.append(flag);
     }
+  }
+  function redraw() {
+    const multi=multiplePads();
+    for(const [i,p] of outfits) if(!multi || p.by!==slots[i].by) {
+      locks.delete(i);
+      outfits.delete(i);
+    }
+    const on=chosen(), devices=pads();
+    $('menu').classList.toggle('multi',multi);
+    $('stations').hidden=!multi;
+    $('profile').hidden=$('roster').hidden=$('shuffle').hidden=multi;
+    if(multi) {
+      for(const p of on) outfits.set(p.slot,p);
+      $('stations').classList.toggle('compact',on.length>2);
+      stations ||= makeStations();
+      stations.forEach((draw,i)=>{
+        const p=on.find(s=>s.slot===i);
+        const pad=devices.find(g=>'pad'+g.index===slots[i].by);
+        const source=pad?padName(pad):({keys1:'WASD',keys2:'Arrows',cpu:'CPU'})[slots[i].by];
+        draw(p,source,locks.has(i),on.indexOf(p)===1);
+      });
+    } else drawSolo(on);
     $('location').src=thumbs[arena]; $('locationName').textContent=ARENAS[arena].name;
     $('arena').title=ARENAS[arena].tip;
     $('fight').disabled=on.length<2;
     $('fight').innerHTML=on.length<2?'Need two':'<small>ENTER</small>FIGHT';
-    drawSlots(on); hints();
+    drawSlots(on,devices); hints();
     view.setFighters(on);
   }
-  function drawSlots(on) {
-    const choices=[['keys1','WASD'],['keys2','Arrows'],...pads().map(g=>['pad'+g.index,padName(g)]),['cpu','CPU'],['off','Empty']];
+  let lastSeats='';
+  function drawSlots(on,devices) {
+    const choices=[['keys1','WASD'],['keys2','Arrows'],...devices.map(g=>['pad'+g.index,padName(g)]),['cpu','CPU'],['off','Empty']];
+    // Preserve a focused seat menu when a different player moves.
+    const signature=JSON.stringify([choices,slots.map(s=>s.by)]);
+    if(signature===lastSeats) {
+      for(const [i,el] of Array.from($('slots').children).entries()) {
+        el.classList.toggle('active',i===active);
+        const p=on.find(o=>o.slot===i);
+        if(!p) continue;
+        if(p.by==='cpu') el.querySelector('.level').value=p.level;
+        const pick=el.firstChild, name=pick.querySelector('b');
+        if(name.textContent!==FIGHTERS[p.kind].name) name.textContent=FIGHTERS[p.kind].name;
+        const icon=pick.querySelector('img'), src=face(p);
+        if(icon.src!==src) icon.src=src;
+      }
+      return;
+    }
+    lastSeats=signature;
     $('slots').replaceChildren(...slots.map((s,i)=>{
       const el=document.createElement('div'), p=on.find(o=>o.slot===i);
       el.className='slot'+(p?'':' off')+(active===i?' active':'');
@@ -156,6 +223,7 @@ export function createLobby(view, face, start) {
       pick.onclick=()=>edit(i);
       const options=document.createElement('div'); options.className='options';
       const by=dropdown('Who plays slot '+(i+1),choices,s.by,value=>{
+        returning.clear();
         for(const o of slots) if(o!==s && o.by===value && !['cpu','off'].includes(value)) {
           o.by=original.get(o)==='off'?'off':'cpu';
           original.delete(o);
@@ -176,14 +244,18 @@ export function createLobby(view, face, start) {
   }
   function edit(i) {
     if(slots[i].by==='off') slots[i].by='cpu';
+    returning.delete(slots[i]);
     active=i; sound(); redraw();
   }
   function next() {
     const on=chosen(); edit((on.find(s=>s.slot>active)||on[0]||{slot:0}).slot);
   }
   function choose(i,index) {
-    active=i;
+    if(locks.has(i)) return;
+    // Controller browsing never moves the host's keyboard/CPU edit target.
+    if(!multiplePads() || !slots[i].by.startsWith('pad')) active=i;
     const s=slots[i];
+    returning.delete(s);
     if(s.by==='off') s.by='cpu';
     s.cursor=index;
     s.kind=kinds[index];
@@ -192,10 +264,10 @@ export function createLobby(view, face, start) {
   function pageTurn(dir) {
     choose(active,stepPage(slots[active].cursor,dir,kinds.length));
   }
-  $('shuffle').onclick=()=>{
-    $('shuffle').blur();
-    choose(active,(slots[active].cursor+1+Math.floor(Math.random()*(kinds.length-1)))%kinds.length);
-  };
+  function random(i) {
+    choose(i,(slots[i].cursor+1+Math.floor(Math.random()*(kinds.length-1)))%kinds.length);
+  }
+  $('shuffle').onclick=()=>{ $('shuffle').blur(); random(active); };
   $('prevFaces').onclick=()=>pageTurn(-1);
   $('nextFaces').onclick=()=>pageTurn(1);
   function highlight(i) {
@@ -205,13 +277,18 @@ export function createLobby(view, face, start) {
     });
     $('stageTip').textContent=ARENAS[arenas[i]].tip;
   }
-  function showStages() {
+  let stageOwner=null;
+  function showStages(owner=null) {
+    stageOwner=owner;
+    const seat=owner && chosen().find(p=>p.by===owner);
+    $('stageHeading').textContent=seat ? label(seat)+'  Choose arena' : 'Choose arena';
     sound(); $('stages').hidden=false;
     for(const el of $('menu').children) el.inert=el!==$('stages');
     highlight(arenas.indexOf(arena));
     stages[candidate].focus({preventScroll:true});
   }
   function closeStages(keep) {
+    stageOwner=null;
     document.activeElement.blur();
     if (keep) arena=arenas[candidate];
     $('stages').hidden=true; for(const el of $('menu').children) el.inert=false;
@@ -224,7 +301,7 @@ export function createLobby(view, face, start) {
     }
     choose(i,stepFace(slots[i].cursor,dx,dy,kinds.length));
   }
-  $('arena').onclick=showStages;
+  $('arena').onclick=()=>showStages();
   $('back').onclick=()=>closeStages(false); $('confirm').onclick=()=>closeStages(true);
   $('stocks').onchange=()=>$('stocks').blur();
   const bySource = by => slots.findIndex(s=>s.by===by);
@@ -271,6 +348,7 @@ export function createLobby(view, face, start) {
   }
   function switchSides(i) {
     if(!soloOption(i)) return;
+    returning.clear();
     if(i===0) {
       original.delete(slots[0]); original.set(slots[1],'cpu');
       slots[1].by=slots[0].by; slots[0].by='keys1'; soloPad=null; edit(1);
@@ -290,19 +368,31 @@ export function createLobby(view, face, start) {
     $('menu').classList.toggle('hasPad',padIndex>=0);
     const option=soloOption(padIndex);
     const sideways=slots.some(s=>/^padjoy\d+[LR]$/.test(s.by));
-    $('legend').innerHTML=padIndex<0?'<em>WASD</em> or <em>Arrows</em> to choose':
-      '<em>Stick</em> Move &nbsp; <em>'+(sideways?'SL/SR':'L/R')+'</em> Arena'+(option?' &nbsp; <em>Top</em> '+option:'')+
-      (singleCPU()?' &nbsp; <em>Left</em> CPU level':'');
+    if(multiplePads()) {
+      const left=singleCPU()?'CPU level':'Next page';
+      $('legend').innerHTML='<span><em>Bottom</em> Lock</span><span><em>Right</em> Edit</span>'+
+        '<span><em>Top</em> Random</span><span><em>Left</em> '+left+'</span>';
+      $('arena').lastElementChild.textContent=(sideways?'SL/SR':'L/R')+'  Arena';
+    } else {
+      $('arena').lastElementChild.textContent='R  Change';
+      $('legend').innerHTML=padIndex<0?'<em>WASD</em> or <em>Arrows</em> to choose':
+        '<em>Stick</em> Move &nbsp; <em>'+(sideways?'SL/SR':'L/R')+'</em> Arena'+(option?' &nbsp; <em>Top</em> '+option:'')+
+        (singleCPU()?' &nbsp; <em>Left</em> CPU level':'');
+    }
     if(padIndex>=0 && !$('fight').disabled) $('fight').innerHTML='<small>'+(sideways?'+/-':'+')+' / ENTER</small>FIGHT';
     $('back').textContent=padIndex>=0?'Right / Esc  Back':'Esc  Back';
     $('confirm').textContent=padIndex>=0?'Bottom / Enter':'Enter  Select';
   }
   // Restore the CPU or empty seat a controller took, including when one
   // upright pair becomes two players. Explicit seat choices take priority.
-  const original = new Map();
+  const original = new Map(), returning = new Map();
   function releaseMissing(list) {
     const connected=new Set(list.map(p=>'pad'+p.index));
+    const split=multiplePads() && !list.some(p=>p.joy==='P');
     for(const s of slots) if(s.by.startsWith('pad') && !connected.has(s.by)) {
+      // Restore the same fighter on a brief loss of a sideways controller.
+      // An explicit edit or another player joining cancels its reservation.
+      if(split && /^padjoy\d+[LR]$/.test(s.by)) returning.set(s,s.by);
       const wasKeyboard=original.get(s)==='keys1' || (s===slots[0] && s.by===soloPad);
       s.by=wasKeyboard && bySource('keys1')<0 ? 'keys1' : original.get(s)==='off'?'off':'cpu';
       original.delete(s);
@@ -322,6 +412,7 @@ export function createLobby(view, face, start) {
   $('stopJoy').onclick=()=>{joyLink.stop(); $('directJoy').focus();};
   $('closeJoy').onclick=()=>showJoy(false);
   for (const mode of ['together','sideways']) $(mode).onclick=()=>{
+    returning.clear();
     setSideways(mode==='sideways');
     for (const id of ['together','sideways']) $(id).setAttribute('aria-pressed',String(id===mode));
     sound();
@@ -334,6 +425,7 @@ export function createLobby(view, face, start) {
   $('useJoy').onclick=()=>{
     const players=joyPads(pads());
     if(!players.length || !available(players)) return;
+    returning.clear();
     // Keep fighters, difficulties and any unrelated seats chosen by hand.
     for(const s of slots) if(s.by.startsWith('padjoy')) {
       s.by=original.get(s) || 'cpu';
@@ -434,7 +526,7 @@ export function createLobby(view, face, start) {
     const single=count===1;
     $('joyHelp').textContent=single ?
       'Hold the stick on the left. SL/SR shields. Press '+(players[0].joy==='L'?'-':'+')+' to start.' :
-      split ? 'Stick on left. Bottom attacks, right uses special, SL/SR shields. Start with + or -.' :
+      split ? 'Pick together. Bottom locks, Right edits, SL/SR picks the arena. Start with + or -.' :
       'Left stick moves. B attacks, A uses special, X or Y jumps. + starts.';
     const use=$('useJoy');
     use.disabled=!n || !canUse;
@@ -450,12 +542,20 @@ export function createLobby(view, face, start) {
     if(changed) {
       if(menu) releaseMissing(list);
       if(menu) for(const p of list) if(!history.has(p.index) && bySource('pad'+p.index)<0) {
-        const s=slots.find(o=>o.by==='cpu') || slots.find(o=>o.by==='off');
-        if(s) { original.set(s,s.by); s.by='pad'+p.index; active=slots.indexOf(s); }
+        const source='pad'+p.index;
+        const seat=slots.find(s=>returning.get(s)===source && ['keys1','off','cpu'].includes(s.by));
+        const s=seat || slots.find(o=>o.by==='cpu') || slots.find(o=>o.by==='off');
+        if(s) {
+          returning.delete(s);
+          original.set(s,s.by);
+          s.by=source;
+          if(!multiplePads()) active=slots.indexOf(s);
+        }
       }
       for(const i of history) if(!ids.has(i)) previous.delete(i);
       history=ids;
-      if(menu) redraw();
+      if(menu && stageOwner && bySource(stageOwner)<0) closeStages(false);
+      else if(menu) redraw();
     }
     if(!$('controls').hidden) {
       for(const p of list) if(p.buttons.some(b=>b.pressed)||p.axes.some(a=>Math.abs(a)>0.5)) lastPad=p.index;
@@ -467,36 +567,67 @@ export function createLobby(view, face, start) {
       }).join('  /  ');
       $('padstatus').textContent=status || gamepadIssue || 'No pad detected. Press a button or open Joy-Cons.';
     }
-    for(const p of list) {
+    // Sample both halves before changing screens. An early Start from P1
+    // must not leave P2's simultaneous Start queued as Pause on the next frame.
+    const inputs=list.map(p=>{
       const input=readPad(p), old=previous.get(p.index);
       const now={ x:Math.abs(input.x)>0.6?Math.sign(input.x):0,
         y:Math.abs(input.y)>0.6?-Math.sign(input.y):0, go:input.attack, back:input.special, arena:input.shield, left:!!p.buttons[2]?.pressed, top:!!p.buttons[3]?.pressed, start:!!p.buttons[9]?.pressed };
       previous.set(p.index,now);
+      return {p,old,now};
+    });
+    if(!$('controls').hidden) return;
+    let startPad=null, openArena=null;
+    const multi=multiplePads();
+    for(const {p,old,now} of inputs) {
       // Ignore the button that made a newly connected pad visible to the browser.
-      if(!old || !$('controls').hidden) continue;
-      const i=bySource('pad'+p.index);
+      if(!old) continue;
+      const source='pad'+p.index, i=bySource(source);
       const cmd = now.start&&!old.start?'start':now.go&&!old.go?'go':now.back&&!old.back?'back':
         now.x && old.x!==now.x ? now.x : now.y && old.y!==now.y ? now.y : null;
-      if(!menu || cmd==='start') {
-        if(cmd && (i>=0 || !menu) && $('stages').hidden && onCommand(cmd,p.index)) return;
+      if(!menu) {
+        if(cmd && onCommand(cmd,p.index)) return;
         continue;
       }
-      if(i<0) continue;
+      if(i<0 || (stageOwner && stageOwner!==source)) continue;
+      if(!$('stages').hidden) {
+        if(!stageOwner && multi && cmd && cmd!=='start') {
+          stageOwner=source;
+          $('stageHeading').textContent=label({slot:i})+'  Choose arena';
+        }
+        if(now.go && !old.go) { closeStages(true); return; }
+        if(now.back && !old.back) { closeStages(false); return; }
+        if(now.x && old.x!==now.x) move(i,now.x,0);
+        else if(now.y && old.y!==now.y) move(i,0,now.y);
+        continue;
+      }
+      if(now.start && !old.start) { startPad=p.index; continue; }
+      if(now.arena && !old.arena) { openArena ??= source; continue; }
+      if(multi && locks.has(i)) {
+        if(now.back && !old.back) lock(i,false);
+        continue;
+      }
       if(now.x && old.x!==now.x) move(i,now.x,0);
       else if(now.y && old.y!==now.y) move(i,0,now.y);
-      if(!$('stages').hidden) {
-        if(now.go && !old.go) closeStages(true);
-        else if(now.back && !old.back) closeStages(false);
-      } else if(now.top && !old.top) switchSides(i);
-      else if(now.left && !old.left && singleCPU()) {
-        const cpu=singleCPU(), levels=Object.keys(LEVELS);
-        cpu.level=levels[(levels.indexOf(cpu.level)+1)%levels.length]; redraw(); sound();
+      if(now.top && !old.top) {
+        if(multi) random(i);
+        else switchSides(i);
+      } else if(now.left && !old.left) {
+        const cpu=singleCPU();
+        if(cpu) {
+          const levels=Object.keys(LEVELS);
+          cpu.level=levels[(levels.indexOf(cpu.level)+1)%levels.length]; redraw(); sound();
+        } else if(multi) choose(i,stepPage(slots[i].cursor,1,kinds.length));
+      } else if(now.go && !old.go) {
+        if(multi) lock(i,true);
+        else edit(i);
       }
-      else if(now.arena && !old.arena) showStages();
-      else if(now.go && !old.go) edit(i);
     }
+    if(openArena) showStages(multi?openArena:null);
+    else if(startPad!==null) onCommand('start',startPad);
   }
   function reconnect() {
+    locks.clear();
     releaseMissing(pads());
     redraw();
   }

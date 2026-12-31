@@ -26,6 +26,7 @@
     <div id="grid" aria-label="Fighters"></div>
     <div id="plan"></div>
   </section>
+  <section id="stations" aria-label="Player selections" hidden></section>
   <aside>
     <button id="arena"><img id="location" alt=""><b id="locationName"></b><span>R &nbsp; Change</span></button>
     <div id="seatHelp"><span>1-4</span> Edit slot<br><span>F</span> Next slot</div>
@@ -33,7 +34,7 @@
   <div id="slots"></div>
   <footer><span id="legend"><em>WASD</em> or <em>Arrows</em> to choose</span><button id="fight">Fight</button></footer>
   <section id="stages" class="modal" role="dialog" aria-label="Arena select" hidden>
-    <h2>Choose arena</h2>
+    <h2 id="stageHeading">Choose arena</h2>
     <div id="arenas"></div>
     <div id="stageTip" aria-live="polite"></div>
     <footer><button id="back" class="quiet">Esc &nbsp; Back</button><button id="confirm">Enter &nbsp; Select</button></footer>
