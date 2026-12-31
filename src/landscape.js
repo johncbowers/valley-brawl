@@ -1,5 +1,5 @@
 import { sheets } from './atlas.js';
-import { STAGE } from './arenas.js';
+import { STAGE, kingSteps, STEPS } from './arenas.js';
 
 // A small pixel layer at the exact collision coordinates sits in front of
 // the painted landscape. Bake its masonry, planks and snow once per arena.
@@ -14,7 +14,36 @@ function foundation(arena, width) {
   let n = 119;
   const rand = max => ((n = (1664525*n + 1013904223) >>> 0) / 4294967296 * max) | 0;
   r(0, 4, width, 144, ink);
-  if (arena === 'western' || arena === 'court' || arena === 'oldtown') {
+  if (arena === 'king') {
+    // Limestone cap, brick piers and recessed purple panels along the terrace.
+    r(2,9,width-4,139,'#393051');
+    for (let x=3;x<width-4;x+=44) {
+      const w=Math.min(40,width-x-3);
+      r(x,11,w,137,'#5c437b'); r(x+1,16,w-2,126,'#36275a');
+      for (let j=0;j<4;j++) {
+        r(x+3+j*10,17,4,123,'#46346c');
+        r(x+3+j*10,17,1,123,'#5f4883');
+      }
+    }
+    // Look through the bays on either side to see the stairs continuing
+    // down the hill. Keep solid end piers at both grabbable ledges.
+    for (const x of [12,width-102]) {
+      g.clearRect(x,17,90,131);
+      for (let j=0;j<9;j++) for (const q of [x+2*j, x+88-2*j]) {
+        r(q,17,2,19-2*j,ink); r(q,17,2,16-2*j,'#725270');
+      }
+    }
+    for (const x of [2,98,width/2-11,width-120,width-24]) {
+      for (let y=14;y<146;y+=9) {
+        r(x,y,22,8,'#a87977'); r(x,y,22,1,'#edb689');
+        r(x+(y%2 ? 6 : 15),y,1,8,'#704a60');
+      }
+      r(x+19,14,3,130,'#6f495c');
+    }
+    r(1,9,width-2,6,'#80545d'); r(1,9,width-2,3,'#f6cf9e');
+    r(1,15,width-2,2,ink);
+    for (let x=12;x<width-1;x+=26) r(x,9,1,5,'#ae796e');
+  } else if (arena === 'western' || arena === 'court' || arena === 'oldtown') {
     const cliff = arena === 'western', brick = arena === 'oldtown';
     const colors = cliff ? ['#312344','#493256','#564166','#794b73','#ae6780'] :
       brick ? ['#3e2039','#592740','#733449','#904054','#b64a54'] :
@@ -91,8 +120,9 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
   function back(key, cam, ox, oy) {
     // Clamp to available bleed even during a powerful launch.
     const x = Math.max(-64, Math.min(0, Math.round(-32 - cam.x * 0.21 + ox)));
-    const y = Math.max(-44, Math.min(0, Math.round((key === 'court' ? -1 : -17) + cam.y * 0.18 + oy)));
-    g.drawImage(image(key),x,y);
+    const art = image(key);
+    const y = Math.max(H-art.height, Math.min(0, Math.round((key === 'court' || key === 'king' ? -1 : -17) + cam.y * 0.18 + oy)));
+    g.drawImage(art,x,y);
     r(0,0,W,H, key === 'castle' ? '#b6d5fc42' : key === 'massanutten' ? '#c9b9f028' : '#241a4830');
   }
   function line(x0,y0,x1,y1,w,col) {
@@ -118,11 +148,39 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
     r(x-h+1,y,h*2-2,2,white); r(x-h+2,y+2,h*2-4,1,ice);
     for (let i=-h+5;i<h-2;i+=9) { r(x+i,y+4,2,2,shade); r(x+i,y+4,1,1,white); }
   }
+  function circuitStep(x,y,h,high,arrow,t) {
+    // Keep the white landing stripe at the collision height. Each inlay
+    // shows the step's bit between changes, then a pair of direction cues.
+    const lit = arrow ? (t%30 < 15 ? light : gold) : high ? '#8bf7fe' : '#c4a3fa';
+    r(x-h+5,y+5,2*h-10,10,ink);
+    r(x-h+7,y+8,2*h-14,5,'#533577');
+    r(x-h+10,y+11,2*h-20,2,'#9265d7');
+    deck(x,y,h,arrow ? gold : '#9258ce','#352653');
+    r(x-h+6,y+4,2*h-12,5,'#342253');
+    for (const side of [-1,1]) {
+      const end=x+side*(h-10);
+      r(end-4,y+4,9,1,lit); r(end-2,y+5,5,2,lit);
+      r(side<0 ? end+4 : x+10,y+6,h-23,1,lit);
+    }
+    r(x-11,y+2,22,12,ink); r(x-10,y+3,20,10,'#271c44');
+    if (arrow) {
+      for (const dx of [-4,4]) for(let s=-3;s<=3;s++)
+        r(x+dx+s,y+(arrow>0 ? 5 : 9)+arrow*Math.abs(s),1,3,lit);
+    } else if (high) {
+      r(x-1,y+5,2,7,lit); r(x-2,y+6,1,1,lit); r(x-2,y+11,5,1,lit);
+    } else {
+      r(x-2,y+5,5,7,lit); r(x-1,y+6,3,5,'#271c44');
+    }
+  }
   function platforms(m) {
     const t = m.frame, base = Y(0);
+    const steps = m.arena==='king' && kingSteps(t);
     for (const [i,p] of m.platforms.entries()) {
       const x=X(p.x), y=Y(p.y), h=Math.round(p.half*PX);
-      if (m.arena==='massanutten') {
+      if (steps) {
+        const arrow = steps.lit && steps.moving === (i >> 1) ? steps.direction : 0;
+        circuitStep(x,y,h,p.y===STEPS.high,arrow,t);
+      } else if (m.arena==='massanutten') {
         // Red enamel lift seats suspended on parallel steel cables.
         const k = 1.02/1.85, anchor = y-87;
         line(-2,anchor+(x+2)*k,W,anchor-(W-x)*k,2,'#37324d');

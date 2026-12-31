@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { pathToFileURL } from 'node:url';
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { ARENAS, FLOOD } from '../src/arenas.js';
+import { ARENAS, FLOOD, STEPS } from '../src/arenas.js';
 
 mkdirSync('artifacts',{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -26,7 +26,7 @@ const pad = async (buttons=[],axes=[0,0])=>{
 const tap = async b=>{await pad([b]);await pad();};
 try {
   await page.addInitScript(()=>Object.defineProperty(navigator,'getGamepads',{value:()=>window.pad?[window.pad]:[]}));
-  await page.goto(pathToFileURL('Valley Brawlers.html').href); await state('menu');
+  await page.goto(process.env.GAME_URL || pathToFileURL('Valley Brawlers.html').href); await state('menu');
   await shot('select');
   await press('KeyD'); assert.equal(await name(0),'Thomas'); await shot('select-thomas');
   await press('KeyS'); assert.equal(await name(0),'Maddy'); await shot('select-maddy');
@@ -42,8 +42,21 @@ try {
   await shot('lineup');
   await press('KeyR'); await press('KeyD'); await shot('arenas');
   await press('Escape'); assert.equal(await page.textContent('#locationName'),'JMU Quad');
+  await press('KeyR'); await press('ArrowUp'); await waitFrame();
+  assert.equal(await page.textContent('.arenaTile.active b'),'King Hall');
+  assert.equal(await page.textContent('#stageName'),'King Hall');
+  assert.equal(await page.textContent('#stageTip'), ARENAS.king.tip);
+  await page.waitForSelector('#stageScene canvas'); await shot('choose-king');
+  await page.emulateMedia({reducedMotion:'reduce'}); await waitFrame();
+  assert.equal(await page.locator('#stageScene canvas').count(),0);
+  assert.ok(await page.locator('#stageStill').evaluate(img=>img.naturalWidth>0));
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await press('Enter'); assert.equal(await page.textContent('#locationName'),'King Hall');
   await press('Enter'); await state('fight');
+  assert.equal(await page.evaluate(()=>brawl.match.arena),'king');
   assert.deepEqual(await page.evaluate(()=>brawl.lineup.map(p=>p.by==='cpu'?p.level:p.by)),['keys1','Beginner','Hard','keys2']);
+  await page.waitForFunction(()=>brawl.match.frame>12);
+  await shot('king-four');
   await press('Escape'); await state('paused'); await page.click('#quit');
   for (const i of [3,4]) await page.selectOption('.slot:nth-child('+i+') .source','off');
   await page.selectOption('.slot:nth-child(2) .source','keys2');
@@ -66,6 +79,13 @@ try {
     };
     await advance(1); await shot('stage-'+k);
     await advance(105); await shot('motion-'+k);
+    if(k==='king'){
+      const beat=STEPS.hold+STEPS.travel;
+      await advance(STEPS.hold-28); await shot('king-up');
+      await advance(beat+STEPS.hold-28); await shot('king-down');
+      await advance(2*beat); await shot('king-inverted');
+      await advance(3*beat); await shot('king-low');
+    }
     if(k==='castle') {
       await advance(FLOOD.warn+5);
       assert.ok(await page.isVisible('#warning')); await shot('warning');
@@ -90,7 +110,9 @@ try {
   await page.selectOption('.slot:nth-child(2) .source','cpu');
   await pad([9]); await state('menu'); await pad(); await tap(15); assert.equal(await name(1),'Chris');
   await pad([],[-1,0]); await waitFrame(); await pad(); assert.equal(await name(1),'Thomas');
-  await tap(4); await tap(12); await tap(0);
+  await tap(4); await tap(13); await tap(12); await tap(0);
+  assert.equal(await page.textContent('#locationName'),'King Hall');
+  await tap(4); await tap(13); await tap(14); await tap(0);
   assert.equal(await page.textContent('#locationName'),'Western Slope');
   await page.click('#how'); await pad([0,2,9],[1,0]); await shot('diagnostic');
   assert.match(await page.textContent('#padstatus'),/standard.*Right attack jump pause/);
@@ -115,5 +137,5 @@ try {
   await page.evaluate(()=>{window.pad=null;}); await waitFrame();
   assert.equal(await page.inputValue('.slot:nth-child(1) .source'),'keys1');
   assert.deepEqual(errors,[]);
-  console.log('Selection, individual levels, six arenas, flood, overscan, remaps and simulated pad passed.');
+  console.log('Selection, individual levels,',Object.keys(ARENAS).length,'arenas, King Hall steps, flood, overscan, remaps and simulated pad passed.');
 } finally { await browser.close(); }

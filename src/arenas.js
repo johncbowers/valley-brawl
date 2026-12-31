@@ -7,6 +7,7 @@ export const ARENAS = {
   oldtown: { name: 'Old Town', type: 'Porches', tip: 'Two fixed porch roofs. A good place to learn.' },
   court: { name: 'Court Square', type: 'Pendulum', tip: 'Ride the swinging clock across the square.' },
   castle: { name: 'Kids Castle', type: 'Blacks Run', tip: 'When Blacks Run rises, jump to the drawbridge.' },
+  king: { name: 'King Hall', type: 'Bit shift', tip: 'Gold arrows show which steps will rise or fall next.', startOnCenter: true },
 };
 
 export const PX = 52; // native sprite pixels per metre
@@ -28,8 +29,28 @@ export function riverAt(frame) {
   return { warning: t >= warn && t < rise, height, direction: Math.floor(frame / period) % 2 ? -1 : 1 };
 }
 
+// Two bits of reflected Gray code (outer, inner): 01 → 11 → 10 → 00.
+// Only one mirrored pair changes per beat. Both the art and the collisions
+// sample this clock, including on the last tick before the cycle repeats.
+export const STEPS = { hold: 174, warn: 60, travel: 66, low: 1.07, high: 2.94 };
+export function kingSteps(frame) {
+  const { hold, warn, travel, low, high } = STEPS;
+  const span = hold + travel, beat = Math.floor(frame / span) % 4, tick = frame % span;
+  const phase = ease(Math.max(0, tick - hold) / travel);
+  const direction = beat === 0 || beat === 3 ? 1 : -1;
+  const moving = beat % 2; // 0 outer, 1 inner
+  const heights = [beat === 1 || beat === 2 ? high : low, beat < 2 ? high : low];
+  heights[moving] += direction * phase * (high - low);
+  return { heights, moving, direction, lit: tick >= hold - warn };
+}
+
 export function platformsAt(frame, arena = 'quad') {
   switch (arena) {
+    case 'king': {
+      const { heights: [outer, inner] } = kingSteps(frame);
+      return [deck(-3.67, outer, 0.9), deck(3.67, outer, 0.9),
+              deck(-1.72, inner, 0.71), deck(1.72, inner, 0.71)];
+    }
     case 'western': return [];
     case 'oldtown': return [deck(-3.25, 1.81, 1.48), deck(3.25, 1.81, 1.48)];
     case 'massanutten': {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENAS, platformsAt, STAGE, FLOOD, riverAt } from '../src/arenas.js';
+import { ARENAS, platformsAt, STAGE, FLOOD, riverAt, STEPS, kingSteps } from '../src/arenas.js';
 import { createMatch, step, NO_INPUT } from '../src/sim.js';
 import { createCpu, LEVELS } from '../src/cpu.js';
 
@@ -36,6 +36,36 @@ for(const arena of Object.keys(ARENAS)) {
     assert.ok(m.fighters.some(f=>f.kos>0));
   });
 }
+test('King Hall cues and carries one mirrored pair per Gray code change',()=>{
+  const {hold,warn,travel,high,low}=STEPS, span=hold+travel;
+  const m=createMatch([...pair,...pair],{arena:'king'});
+  for (const f of m.fighters.slice(0,2)) close(f.x,f.floor.x);
+  for (const f of m.fighters.slice(2)) assert.equal(f.y,0);
+  m.fighters.forEach((f,i)=>{
+    const p=m.platforms[i];
+    Object.assign(f,{x:p.x,y:p.y,floor:p});
+  });
+  const cycle=[[low,high],[high,high],[high,low],[low,low]];
+  for(let t=0;t<4*span;t++){
+    const beat=Math.floor(t/span), time=t%span;
+    const next=cycle[(beat+1)%4], current=cycle[beat];
+    const {lit,moving,direction}=kingSteps(t);
+    assert.equal(lit,time>=hold-warn);
+    assert.equal(direction,Math.sign(next[moving]-current[moving]));
+    for(const [i,p] of m.platforms.entries()){
+      const bit=i>>1;
+      close(m.fighters[i].y,p.y);
+      assert.equal(m.fighters[i].floor,p);
+      close(p.x,-m.platforms[i^1].x);
+      close(p.y,m.platforms[i^1].y);
+      if(time<=hold || moving!==bit) close(p.y,current[bit]);
+      else assert.ok((p.y-p.wasY)*direction>0 && (next[bit]-p.y)*direction>0);
+    }
+    step(m,[]);
+  }
+  assert.deepEqual(platformsAt(m.frame,'king'),platformsAt(0,'king'));
+  assert.ok(m.fighters.every(f=>!f.damage && f.stocks===3));
+});
 test('Blacks Run warns first, carries feet, spares high ground and reverses',()=>{
   const m=createMatch([...pair,...pair],{arena:'castle'}),[tower,bridge,a,b]=m.fighters;
   // Brace upstream so body-to-body pushing cannot move the test subject.

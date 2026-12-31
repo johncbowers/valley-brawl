@@ -122,6 +122,10 @@ try {
   assert.match(await page.textContent('#stageHeading'),/P2/);
   await tap([1,0],undefined,[14]);
   assert.equal(await page.textContent('.arenaTile.active b'),'JMU Quad');
+  await tap(undefined,[0,-1]);
+  assert.equal(await page.textContent('.arenaTile.active b'),'King Hall');
+  await tap(undefined,[0,1]);
+  assert.equal(await page.textContent('.arenaTile.active b'),'JMU Quad');
   await tap([-1,0],[1,0]);
   await press(1,13);
   assert.equal(await page.textContent('#locationName'),'Massanutten');

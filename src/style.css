@@ -92,16 +92,23 @@ em{color:white;font-style:normal}
 #fight,#confirm{color:#271437;font-size:11rem;padding:5rem 8rem 6rem;border-color:#ffe684;background:#ffc345;box-shadow:inset 0 -3rem #d67629,0 2rem #140e25;min-width:126rem}
 #fight small{font-size:7rem;margin-right:11rem}
 .modal{z-index:5}
-#stages{--tag:var(--gold);position:absolute;inset:0;background:#12152b}
-#stages h2{text-align:center;height:40rem;line-height:40rem}
-#arenas{padding:1rem 14rem;gap:9rem}
-.arenaTile{height:98rem}
-.arenaTile img,.arenaTile canvas{width:100%;height:auto;position:absolute;top:-4rem;pointer-events:none}
-.arenaTile.active:has(canvas) img{visibility:hidden}
-.arenaTile b{font-size:8rem;line-height:17rem}
-.arenaTile span{position:absolute;top:4rem;left:4rem;padding:3rem;font-size:6rem;background:#120f28e0;color:#fff}
-#stageTip{text-align:center;line-height:36rem;font-size:8rem;color:#ffdf8c}
-#stages footer:before{content:"WASD or arrows";position:absolute;left:192rem}
+#stages{--tag:var(--gold);position:absolute;inset:0;background:repeating-linear-gradient(130deg,#ffffff04 0 3rem,transparent 3rem 10rem),#151832}
+#stages h2{text-align:center;height:39rem;line-height:39rem;background:#10132c;border-bottom:1rem solid var(--edge)}
+#stageGrid,#stageInfo{position:absolute;top:47rem}
+#stageGrid{left:10rem;width:255rem}
+#stageInfo{right:12rem;width:288rem}
+.stageBar{height:23rem;display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;color:#b2c3e6;font-size:8rem}
+#stageCount{color:#ffdf8c;font-size:7rem}
+#stageName{font-size:11rem;color:#fff}
+#stageType{background:#373960;color:#ffdf8c;border-left:2rem solid var(--gold);font-size:7rem;padding:2rem 5rem}
+#arenas{margin:0 -3rem;padding:3rem;gap:6rem;max-height:209rem;overflow-y:auto;scrollbar-width:none}
+.arenaTile{height:63rem;align-items:flex-start;scroll-margin:3rem}
+.arenaTile img{width:100%;height:46rem;object-fit:cover;pointer-events:none}
+.arenaTile b{font-size:6rem;line-height:15rem}
+#stageScene{position:relative;height:162rem;margin-top:3rem;box-shadow:0 0 0 1rem #8385b5,0 3rem #080b21}
+#stageScene img,#stageScene canvas{position:absolute;inset:0;width:100%;height:100%}
+#stageTip{margin-top:8rem;font-size:8rem;line-height:13rem;color:#ffdf8c}
+#stages footer:before{content:"WASD or arrows";position:absolute;left:50%;transform:translateX(-50%)}
 #music{min-width:86rem}
 #pauseArena{font-size:8rem;color:#ffdf8c}
 #track{font-size:7rem;color:#9ee7e5;margin-top:3rem}

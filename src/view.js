@@ -83,7 +83,7 @@ export function createView(canvas) {
     if (m.arena === 'quad') balconies(m.platforms, fx.some(e => e.type === 'bell'));
     else { land.platforms(m); land.terrain(m); }
   }
-  // Bake the six thumbnails from actual collision layouts. No separate
+  // Bake the thumbnails from actual collision layouts. No separate
   // preview art to go stale if a platform moves.
   function demo(arena, frame) {
     still();

@@ -35,8 +35,15 @@
   <footer><span id="legend"><em>WASD</em> or <em>Arrows</em> to choose</span><button id="fight">Fight</button></footer>
   <section id="stages" class="modal" role="dialog" aria-label="Arena select" hidden>
     <h2 id="stageHeading">Choose arena</h2>
-    <div id="arenas"></div>
-    <div id="stageTip" aria-live="polite"></div>
+    <div id="stageGrid">
+      <div class="stageBar">Harrisonburg <span id="stageCount"></span></div>
+      <div id="arenas"></div>
+    </div>
+    <div id="stageInfo" aria-live="polite">
+      <div class="stageBar"><span id="stageName"></span><span id="stageType"></span></div>
+      <div id="stageScene"><img id="stageStill" alt=""></div>
+      <div id="stageTip"></div>
+    </div>
     <footer><button id="back" class="quiet">Esc &nbsp; Back</button><button id="confirm">Enter &nbsp; Select</button></footer>
   </section>
 </main>

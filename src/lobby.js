@@ -20,7 +20,6 @@ function heldActions(pad, showNeutral=false) {
 const arenas = Object.keys(ARENAS);
 import { tagColor, label } from './seats.js';
 const sound = () => play({type:'click'});
-const gridStep = (i,dx,dy) => ((Math.floor(i/3)+dy+2)%2)*3 + ((i%3+dx+3)%3);
 const directions = {
   KeyW:[0,-1], KeyS:[0,1], KeyA:[-1,0], KeyD:[1,0],
   ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1],
@@ -107,8 +106,8 @@ export function createLobby(view, face, start) {
   const stages=arenas.map((k,i)=>{
     const a=ARENAS[k], tile=button('arenaTile',a.name);
     const img = new Image(); img.alt=''; img.src=thumbs[k]=view.preview(k);
-    tile.innerHTML='<b>'+a.name+'</b><span>'+a.type+'</span>';
-    tile.prepend(img);
+    const caption=document.createElement('b'); caption.textContent=a.name;
+    tile.append(img,caption);
     tile.onpointermove=e=>{ if (e.movementX || e.movementY) highlight(i); }; tile.onfocus=()=>highlight(i);
     tile.onclick=()=>{highlight(i);closeStages(true);};
     $('arenas').append(tile);
@@ -124,7 +123,7 @@ export function createLobby(view, face, start) {
       view.menu(dt,arena);
     } else {
       view.menu(dt,arenas[candidate],motion);
-      if(motion.parentNode!==stages[candidate]) stages[candidate].prepend(motion);
+      if(!motion.parentNode) $('stageScene').append(motion);
     }
   }
   function drawSolo(on) {
@@ -275,7 +274,12 @@ export function createLobby(view, face, start) {
     stages.forEach((el,j)=>{
       el.classList.toggle('active',i===j); el.setAttribute('aria-pressed',String(i===j));
     });
-    $('stageTip').textContent=ARENAS[arenas[i]].tip;
+    const key=arenas[i], a=ARENAS[key];
+    $('stageCount').textContent=String(i+1).padStart(2,'0')+' / '+String(arenas.length).padStart(2,'0');
+    $('stageName').textContent=a.name;
+    $('stageType').textContent=a.type;
+    $('stageTip').textContent=a.tip;
+    $('stageStill').src=thumbs[key];
   }
   let stageOwner=null;
   function showStages(owner=null) {
@@ -296,8 +300,8 @@ export function createLobby(view, face, start) {
   }
   function move(i,dx,dy) {
     if(!$('stages').hidden) {
-      const j=gridStep(candidate,dx,dy);
-      highlight(j); stages[j].focus({preventScroll:true}); sound(); return;
+      const j=stepFace(candidate,dx,dy,arenas.length);
+      highlight(j); stages[j].focus(); sound(); return;
     }
     choose(i,stepFace(slots[i].cursor,dx,dy,kinds.length));
   }

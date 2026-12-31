@@ -4,7 +4,7 @@ import { FIGHTERS, contactBoxes } from './fighters.js';
 export const DT = 1 / 60;
 import { sendTool, stepTool } from './lab.js';
 import { stepPack } from './pack.js';
-import { STAGE, platformsAt, riverAt, FLOOD, PX } from './arenas.js';
+import { ARENAS, STAGE, platformsAt, riverAt, FLOOD, PX } from './arenas.js';
 export { STAGE, platformsAt };
 export const NO_INPUT = Object.freeze({ x: 0, y: 0, jump: false, attack: false, special: false, shield: false });
 const BUTTONS = ['jump', 'attack', 'special', 'shield'];
@@ -19,7 +19,8 @@ export function createMatch(picks, { stocks = 3, arena = 'quad' } = {}) {
     frame: 0, over: false, winner: null, shots: [], events: [],
     fighters: picks.map((pick, i) => ({
       slot: i, kind: pick.kind, spec: FIGHTERS[pick.kind],
-      x: STAGE.spawns[i], y: i < 2 && platforms.length >= 2 ? platforms[i].y : 0, vx: 0, vy: 0, face: STAGE.spawns[i] < 0 ? 1 : -1,
+      x: i < 2 && ARENAS[arena].startOnCenter ? platforms[i].x : STAGE.spawns[i],
+      y: i < 2 && platforms.length >= 2 ? platforms[i].y : 0, vx: 0, vy: 0, face: STAGE.spawns[i] < 0 ? 1 : -1,
       ground: true, floor: i < 2 && platforms.length >= 2 ? platforms[i] : null, jumps: 1, damage: 0, stocks, state: 'free', t: 0, move: null, moveId: null, charge: 0,
       struck: new Map(), hitstop: 0, stun: 0, invuln: 0, shield: 100, dropping: 0, ledgeWait: 0, spun: false,
       prev: { ...NO_INPUT }, buffer: { jump: 0, attack: 0, special: 0, shield: 0 }, lastHit: null, kos: 0, falls: 0, dealt: 0,
