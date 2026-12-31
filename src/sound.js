@@ -32,6 +32,13 @@ export function play(e) {
       break;
     case 'dig': noise(0.42, 0.24, 650, 'lowpass', 1.3, 155); break;
     case 'throw':
+      if(e.projectile==='egg') {noise(.13,.17,3600,'highpass',1.4,7400);tone(.14,.13,360,820);break;}
+      if(e.projectile==='cursor') {noise(.31,.04,1200,'bandpass',1.2,2300);tone(.13,.12,1400,700);break;}
+      if(e.projectile==='token') {tone(.13,.12,1020,1350,'square');tone(.1,.19,2010,1960,'sine',.065);break;}
+      if(e.projectile==='gamepad') {tone(.16,.23,190,840,'triangle');tone(.15,.22,840,190,'triangle',.26);break;}
+      if(e.projectile==='voxel') {tone(.12,.26,260,1670);tone(.09,.22,450,1950,'triangle',.05);break;}
+      if(e.projectile==='laser') {tone(.13,.17,1570,85,'sawtooth');tone(.08,.19,2240,100);break;}
+      if(e.projectile==='bot') {noise(.23,.32,230,'bandpass',1.8,810);tone(.09,.21,210,530,'triangle');break;}
       if (e.projectile === 'cardinal') {
         tone(0.10, 0.15, 1700, 3250);
         tone(0.09, 0.19, 3100, 1550, 'sine', 0.12);

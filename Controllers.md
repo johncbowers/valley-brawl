@@ -29,7 +29,7 @@ Select **Sideways** and click **Use P1 + P2**. Gold is P1 (Joy L) and blue is P2
 
 Both players can pick the same fighter. The second player to land on that fighter gets a different outfit. **SL** or **SR** opens the arena picker. The player shown above the arenas controls it. Bottom accepts, Right cancels. Press **+** or **−** to fight with the displayed picks at any time during fighter selection. Locks are optional.
 
-For a quick check, move the left stick up from John and the right stick down from Thomas together. You should see Kris on the left and Maddy on the right. Lock Kris and try moving both sticks again. Only Maddy's side should change.
+For a quick check, move the left stick up from John and the right stick down from Thomas together. You should see Alvin on the left and Maddy on the right. Lock Alvin and try moving both sticks again. Only Maddy's side should change.
 
 ### Tuning the sticks
 

@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { FIGHTERS, KINDS } from '../src/fighters.js';
-import { pageOf } from '../src/roster.js';
+import { COLS, PAGE, pageOf } from '../src/roster.js';
 
 export async function review(kind) {
   const info=FIGHTERS[kind];
@@ -37,11 +37,13 @@ export async function review(kind) {
     return { move:f.moveId, state:f.state, t:f.t, shots:m.shots.map(s=>s.type) };
   },n);
   try {
-    await page.goto(pathToFileURL('Valley Brawlers.html').href); await state('menu');
+    await page.goto(process.env.GAME_URL||pathToFileURL('Valley Brawlers.html').href); await state('menu');
     await shot('menu');
     const target=pageOf(KINDS.indexOf(kind));
     for(let i=0;i<target;i++) await page.keyboard.press('KeyE');
-    if (kind==='kellie') await page.keyboard.press('KeyD');
+    const offset=KINDS.indexOf(kind)%PAGE;
+    if(offset>=COLS) await page.keyboard.press('KeyS');
+    for(let i=0;i<offset%COLS;i++) await page.keyboard.press('KeyD');
     assert.equal(await page.textContent('#fighterName'),info.name);
     await page.click('#'+kind);
     await shot('selection');
@@ -64,17 +66,22 @@ export async function review(kind) {
         for(const k of buttons) await page.keyboard.down(k);
         const {startup,active,shoot}=info.moves[name];
         const windup = kind==='kellie' && name==='nspecial';
+        const visor=kind==='isaac' && name==='nspecial';
+        if(visor) {
+          for(let j=1;j<=3;j++) {await tick(3); await shot('visor'+j+suffix);}
+        }
         if(windup) { await tick(8); await shot('windup'+suffix); }
-        const start=await tick(startup-2-(windup?8:0));
+        const start=await tick(startup-2-(windup?8:visor?9:0));
         for(const k of buttons) await page.keyboard.up(k);
         assert.equal(start.move,name);
         if(windup||name==='side'||name==='dspecial')await shot(name+'-ready'+suffix);
-        const result=await tick(3+Math.ceil(active/2));
+        const result=await tick(3+(name==='dspecial' && kind==='kevin'?1:Math.ceil(active/2)));
         assert.equal(result.move,name);
         assert.ok(result.t>startup && result.t<=startup+active);
         await shot(name+suffix);
         if(shoot){
-          assert.deepEqual(result.shots,[shoot]); await tick(15); await shot('flight'+suffix);
+          assert.deepEqual(result.shots,[shoot]); await tick(15); await shot((info.faculty?shoot+'-flight':'flight')+suffix);
+          if(shoot==='bot') { await tick(38); await shot('patrol-shot'+suffix); }
         }
       }
     }

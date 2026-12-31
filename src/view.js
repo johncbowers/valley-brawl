@@ -5,6 +5,7 @@ import { Sheet, hex } from './pixels.js';
 import { STAGE, platformsAt, riverAt, PX } from './arenas.js';
 import { tagColor } from './seats.js';
 import { sheets } from './atlas.js';
+import { labArt } from './lab-art.js';
 import { fieldKit } from './field.js';
 import { companions } from './pack.js';
 import { mathEffects } from './geometry.js';
@@ -57,6 +58,7 @@ export function createView(canvas) {
     });
   }
 
+  const lab=labArt({g,atlas:picture(sheets.get('actions/faculty')),X,Y,rect,body});
   const kit = fieldKit({ g, rect, star, tools: picture(sheets.get('actions/trowel')), soil: picture(sheets.get('actions/pit')) });
   const math = mathEffects({disc,rect});
   const coffee = picture(sheets.get('actions/espresso'));
@@ -166,7 +168,10 @@ export function createView(canvas) {
     }
     // On the ledge, hang by the hands rather than standing at the feet.
     if (blink) g.globalAlpha = 0.58;
-    body(sprite(a.kind, a.look, pose, f.face), x + jolt, y + (f.state === 'ledge' ? 32 : 0));
+    const img=sprite(a.kind, a.look, pose, f.face);
+    if(f.spec.faculty) lab.behind(f,x,y,img);
+    body(img, x + jolt, y + (f.state === 'ledge' ? 32 : 0));
+    if(f.spec.faculty) lab.front(f,m,x,y);
     if (a.kind === 'kellie' && v?.prop) kit.effect(f, pose, x + jolt, y);
     if (a.kind === 'kris') pack(g, f, x + jolt, y);
     if (blink) g.globalAlpha = 1;
@@ -197,7 +202,8 @@ export function createView(canvas) {
   function drawShots(m) {
     for (const s of m.shots) {
       const x = X(s.x), y = Y(s.y);
-      if (s.type === 'trowel') kit.toss(s, x, y);
+      if (s.lab) lab.projectile(s,m.fighters[s.owner],x,y);
+      else if (s.type === 'trowel') kit.toss(s, x, y);
       else if (s.type === 'packing') math.flight(x,y,s);
       else if (s.type === 'cardinal') {
         g.save();

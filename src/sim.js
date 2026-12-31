@@ -2,6 +2,7 @@
 import { FIGHTERS, contactBoxes } from './fighters.js';
 
 export const DT = 1 / 60;
+import { sendTool, stepTool } from './lab.js';
 import { stepPack } from './pack.js';
 import { STAGE, platformsAt, riverAt, FLOOD, PX } from './arenas.js';
 export { STAGE, platformsAt };
@@ -32,7 +33,8 @@ function setState(f, state) { f.state = state; f.t = 0; f.move = null; f.moveId 
 
 function startMove(m, f, id) {
   const move = f.spec.moves[id];
-  if (move.shoot && m.shots.filter(s => s.owner === f.slot).length >= move.limit) return false;
+  if (move.shoot && m.shots.filter(s => s.owner === f.slot &&
+    (!f.spec.faculty || s.type === move.shoot)).length >= move.limit) return false;
   setState(f, 'attack');
   f.move = move; f.moveId = id; f.struck.clear();
   if (move.lunge) f.vx = f.face * move.lunge;
@@ -106,6 +108,7 @@ function runMove(m, f, inp) {
 
 function shoot(m, f, type) {
   const base = { owner: f.slot, type, x: f.x + f.face * 0.7, y: f.y + 1.35, t: 0, dir: f.face, struck: new Map() };
+  if (f.spec.faculty) return sendTool(m,f,base);
   if (type === 'trowel') m.shots.push({
     ...base, x:f.x + f.face * 1.30, y:f.y + 1.42, vx:f.face * 10.8, vy:2.8,
     r:0.23, dmg:7, angle:47, base:5.5, growth:4.8, life:57,
@@ -130,6 +133,7 @@ function stepShots(m) {
   for (const s of m.shots) {
     s.t++;
     const o = m.fighters[s.owner];
+    if (s.lab) stepTool(m,o,s,DT);
     if (s.type === 'sloth') {
       // Follow Will's hands at both ends of the toss, even on a moving platform.
       // A hit interrupts the throw. The next drawing has the toy in the pack.
@@ -159,7 +163,7 @@ function stepShots(m) {
       }
     }
     const wasY = s.y;
-    if (s.type !== 'sloth') { s.x += s.vx * DT; s.y += s.vy * DT; }
+    if (!s.lab && s.type !== 'sloth') { s.x += s.vx * DT; s.y += s.vy * DT; }
     if (s.type === 'trowel' && wasY >= 0 && s.y < 0 && Math.abs(s.x) <= STAGE.half) {
       s.life = 0;
       emit(m, 'dig', o, {x:s.x, y:0});
@@ -169,11 +173,12 @@ function stepShots(m) {
       const floor = [{ x: 0, y: 0, half: STAGE.half }, ...m.platforms].some(p => wasY >= p.y && s.y <= p.y + 0.05 && Math.abs(s.x - p.x) <= p.half);
       if (floor || m.fighters.some(f => f.slot !== s.owner && touches(f, s.x, s.y, s.r))) { dust(m, o, s); continue; }
     }
-    if (s.t >= s.life) continue;
+    if (s.t >= s.life || s.passive) continue;
     for (const f of m.fighters) {
       if (f.slot === s.owner || s.struck.has(f.slot) || !touches(f, s.x, s.y, s.r || 0.25)) continue;
       s.struck.set(f.slot, s.t);
       strike(m, o, f, s, Math.sign(s.vx) || s.dir, 1, s);
+      if (s.lab && s.type!=='bot' && s.type!=='gamepad') { s.life=0; break; }
       if (s.type === 'cardinal' || s.type === 'trowel') { s.life = 0; break; }
       if (s.type === 'espresso' || s.type === 'packing') {
         m.events.push({ type:'burst', slot:s.owner, x:s.x, y:s.y, coffee:s.type==='espresso' });

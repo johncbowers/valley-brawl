@@ -18,6 +18,25 @@ function signature(me, foe, dir, dist, dy, shots, r) {
   const active = type => shots.some(s => s.owner === me.slot && s.type === type);
   if (Math.abs(dy) > 0.95) return;
   switch (me.kind) {
+    case 'michael':
+      if(active('egg') && dist>2.1 && dist<7) return {x:dir};
+      if(facing && dist>2.2 && dist<6 && r<0.61) return {};
+      if(dist>2.2 && dist<5.1 && r<0.8) return {x:dir};
+      if(facing && dist<1.7 && me.ground && r<0.28) return {y:-1};
+      break;
+    case 'alvin':
+      if(dist>2.35 && dist<4.55 && r<0.48) return {x:dir};
+      if(facing && dist>2.4 && dist<8 && r<0.76) return {};
+      break;
+    case 'isaac':
+      if(me.ground && dist>1.15 && dist<2.75 && r<0.24) return {y:-1};
+      if(dash && dist>1.7 && dist<4.3 && r<0.5) return {x:dir};
+      if(facing && dist>3 && dist<7.6 && r<0.74 && !active('voxel')) return {};
+      break;
+    case 'kevin':
+      if(me.ground && dist>2.3 && dist<5.4 && !active('bot') && r<0.41) return {x:dir};
+      if(facing && dist>2.2 && dist<7.6 && r<0.53) return {};
+      break;
     case 'john':
       if (dist > 2.6 && dist < 8.8 && facing && r < 0.36 && !active('eraser')) return {};
       if (dist > 2 && dist < 4.8 && dash && r < 0.5) return { x: dir };
@@ -112,7 +131,9 @@ export function createCpu(level = 'Easy', random = Math.random) {
         return tap({ y: -1, special: true });
       const move = signature(me, foe, dir, dist, dy, m.shots, random());
       if (move) {
-        ready = m.frame + (me.kind === 'chris' && !move.x ? 40 : 68);
+        // Let the chef follow a toss while it is still in flight.
+        ready = m.frame + (me.kind==='michael' && !move.x && !move.y ? 27 :
+          me.kind === 'chris' && !move.x ? 40 : 68);
         return tap({ ...move, special: true });
       }
     }

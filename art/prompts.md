@@ -48,3 +48,12 @@ Original OpenAI imagegen artwork for this game, using John's family photo and th
 - Portrait and stance. A smiling archaeologist with long chestnut brown hair, black upswept rectangular glasses, small white stud earrings, a brown fedora with a dark band, a fitted leather field jacket, cream shirt, turquoise neckerchief, khaki cargo pants, belt pouch, leather gloves and lace-up boots. Give her a small excavation trowel and a coiled leather whip in the selection portrait.
 - Pose sheets. Keep the same face, hat, glasses, scarf and outfit through run, jump, crouch, shield, roll, ledge, damage, tumble and victory. Draw trowel jabs, a low sweep, an overhead strike and airborne attacks. Separate the windup, release and recovery of a long lash, spinning throw, overhead rope pull and kneeling dig. Align the grips with the animated props.
 - Tools. A wood-handled triangular steel trowel for the spinning projectile. Three bursts of loose earth, pebbles and turquoise pottery pieces for the excavation. The game animates the leather lash and rope in src/field.js.
+
+## Michael, Alvin, Isaac and Kevin — 2026-12-31
+
+Original OpenAI imagegen pixel art made for Valley Brawlers from the supplied likeness references. Only the finished sprites are included.
+
+- Select portraits show Michael with curly brown hair, blue plaid and a skillet, Alvin wearing glasses and holding a gamepad, Isaac with white gloves and his visor resting level above his eyes, and Kevin in his striped red polo with a pilot headset.
+- For each fighter, draw six rows of six full-body poses facing right. Cover guard, block, hurt, celebration, a six-frame run, leaps, falls, crouches, a forward somersault, punches, sweeps, aerial kicks, stomps and a ledge hold. Match the portrait throughout. Use separate four-by-four sheets for their particular moves, from windup through contact to recovery. Isaac raises a hand to his forehead, grips the visor and brings it over his eyes before projecting. Reverse the gesture in recovery.
+- Register each pose at the standard foot origin. Left and right sheets share the drawings, with the facing reversed at export. Reuse anticipation and recovery drawings for related moves. The number of 176 × 168 cells follows the character's own animation list.
+- The transparent 4 × 4 equipment atlas uses 80-pixel cells. Rows contain the chef's plate, pointer, flame and impact, arcade token, gamepad, spring and sparkle, VR cube, portal, mountain and light, two disk robot states, airplane and propeller.

@@ -60,13 +60,15 @@ function attacks(kind) {
   const frames = sequence(firstMove);
   const move = (start = 1, active = 1, loop = 0) =>
     ({ w: frames(start), h: frames(active), r: frames(1), loop });
+  const faculty=FIGHTERS[kind].faculty;
+  const prepare=kind==='isaac' ? 4 : 2;
   const punches = FIGHTERS[kind].style === 'power';
   return {
     jab: move(), side: move(), up: move(), down: punches ? move() : move(1, 2),
     nair: punches ? move(1, 2, 4) : move(), fair: move(),
     uair: punches ? move() : move(1, 2, 3), dair: move(),
-    nspecial: move(), sspecial: kind === 'john' ? move(2, 2, 5) : kind === 'thomas' ? move() : move(1, 2, kind === 'will' ? 0 : 4),
-    uspecial: move(1, 2, punches ? 5 : 4), dspecial: kind === 'john' ? move(2) : move(),
+    nspecial: faculty ? move(prepare) : move(), sspecial: faculty ? move(prepare,2) : kind === 'john' ? move(2, 2, 5) : kind === 'thomas' ? move() : move(1, 2, kind === 'will' ? 0 : 4),
+    uspecial: faculty ? move(prepare,2) : move(1, 2, punches ? 5 : 4), dspecial: faculty ? move(prepare,2) : kind === 'john' ? move(2) : move(),
     ...(FIGHTERS[kind].moves.riposte ? { riposte: move() } : {}),
   };
 }
@@ -78,6 +80,12 @@ export function poseFor(f, time) {
   const loop = (name, t = time) => { const [hold, list] = LOOPS[name]; return list[Math.floor(Math.max(0, t) / hold) % list.length]; };
   if (f.state === 'attack') {
     const v = f.move, a = MOVES[f.kind][f.moveId], pick = (list, k) => list[Math.max(0, Math.min(list.length - 1, Math.floor(k * list.length)))], t = f.t - v.startup;
+    // Isaac's hand takes the visor down during startup. Reverse the gesture
+    // in the last six recovery ticks, leaving combat timing untouched.
+    if (f.kind==='isaac' && f.moveId.endsWith('special') && t>v.active) {
+      const left=v.active+v.recovery-t;
+      if(left<6) return a.w[Math.floor(left/2)];
+    }
     if (v.prop === 'whip' && t > -4 && t <= 0) return a.h[0];
     if (t <= 0) return pick(a.w, f.t / v.startup);
     if (f.kind === 'kris' && v.dash && t > 3 && t <= v.active) return loop('run', (t - 1) * 5 / 3);
@@ -126,7 +134,8 @@ export function drawPortrait(kind, look, size = 48, zoom = 1.4) {
   }
   const guard = sheets.get(guardKey(kind, 1)), k = EXTRA[kind][look].dye;
   const scale = zoom * (kind === 'john' ? 0.92 : kind === 'kellie' ? 0.78 : 0.86);
-  const [centerX,centerY] = kind === 'kellie' ? [65,25] : [61,22];
+  const portraits={michael:69,alvin:72,isaac:67,kevin:74};
+  const [centerX,centerY] = kind === 'kellie' ? [65,25] : [portraits[kind]??61,22];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = Math.floor((x - size / 2) / scale + centerX);
     const v = Math.floor((y - size / 2) / scale + centerY);

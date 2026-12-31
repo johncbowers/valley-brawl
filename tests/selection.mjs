@@ -68,12 +68,24 @@ try {
     await pair(); await checkLayout();
   }
 
+  // Run the new bottom row in both directions and wrap back around.
+  await tap([0,-1],[0,-1]);
+  assert.deepEqual(await picks(),['Alvin','Isaac']);
+  await tap([-1,0],[0,-1]);
+  assert.deepEqual(await picks(),['Kevin','Kellie']);
+  await tap([0,-1],[0,-1]);
+  assert.deepEqual(await picks(),['Michael','Maddy']);
+  await tap([0,-1],[0,-1]);
+  await tap([0,-1]);
+  await tap([1,0]);
+  assert.deepEqual(await picks(),['John','Thomas']);
+
   // Page two on P1, page one on P2. Changing just one stick leaves the
   // other player on the same face, even with the first stick held down.
-  await pair([0,-1],[0,1]);
-  await pair([0,-1],[0,0]);
+  await pair([0,1],[0,1]);
+  await pair(); await pair([0,1],[0,0]);
   assert.deepEqual(await picks(),['Kris','Maddy']);
-  await pair([0,-1],[1,0]);
+  await pair([0,1],[1,0]);
   await pair();
   assert.deepEqual(await picks(),['Kris','Phil']);
   assert.deepEqual(await page.locator('.station:visible .stationNav span').allTextContents(),['2/2','1/2']);
@@ -177,7 +189,7 @@ try {
   const before=await picks();
   await four([2]); await four();
   assert.deepEqual((await picks()).slice(0,2),before.slice(0,2));
-  assert.deepEqual((await picks()).slice(2),['Kellie','Kris']);
+  assert.deepEqual((await picks()).slice(2),['Kevin','Kris']);
   await four([0]); await four();
   assert.deepEqual(await ready(),[false,false,true,true]);
   await checkLayout(); await shot('pairs');

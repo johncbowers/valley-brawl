@@ -26,7 +26,7 @@ From John, press S and then A to select Phil. His dark red FSU cap and orange-la
 
 ### Kris, The Birdwatcher
 
-From John, tap E or W to select Kris, or click **More >** and choose her stance. Press Enter to fight. The Basenjis share her shield, damage and lives. The tricolor takes the lead when she faces left and the red dog when she faces right. They walk, sniff and keep watch on their own. An attack interrupts them immediately. Both wait on the platform when she grabs a ledge.
+From John, tap E to select Kris, or click **More >** and choose her face. Press Enter to fight. The Basenjis share her shield, damage and lives. The tricolor takes the lead when she faces left and the red dog when she faces right. They walk, sniff and keep watch on their own. An attack interrupts them immediately. Both wait on the platform when she grabs a ledge.
 
 Use F on the left keyboard to direct the dogs. Hold a direction and F on the ground to charge a pounce. Try Up to catch a jumper or Down to sweep both sides. In the air, Down sends a dog diving.
 
@@ -47,6 +47,22 @@ From John, press E then D to select Kellie. Press Enter to fight. Use F for a qu
 | A or D + G | Trowel Toss | Throw a spinning trowel over a shallow arc. Only one can fly at a time. |
 | W + G | Rope Ascent | Climb back from below the ledge. Aim carefully as you fall afterward. |
 | S + G | Test Pit | Dig at a nearby rival’s feet to launch them upward with a burst of soil and pottery. |
+
+### Computer science colleagues
+
+Open the second roster page with **E** from John. On a sideways Joy-Con, tap the left face button in a two-player duel or move vertically across the grid. Each player keeps their own page.
+
+| Fighter | Special | Side | Up | Down |
+|---|---|---|---|---|
+| Michael | Shared Plate | Drag & Drop | Flambe Lift | Skillet Slam |
+| Alvin | Token Toss | Cord Return | Jump Pad | Extra Credit |
+| Isaac | Voxel Cast | Ghost Dash | Sky Portal | Room Scale |
+| Kevin | Laser Link | Bot Patrol | Takeoff | Autoland |
+
+- **Michael** flips a fried egg with G. While it's airborne, press a direction and G to send the same plate back or speed it forward. Without a plate, the cursor pulls a rival into skillet range.
+- **Alvin** banks a token off the floor. His wired controller flies high on the way out and sweeps low on its stronger return. Only the pad deals damage. Time Down + Special to counter an attack.
+- **Isaac** pulls down his visor before casting. Chase a slow voxel with a dash or use Room Scale to push opponents off both sides. Jump over the bright moving edges to escape.
+- **Kevin** deploys a rolling robot with Side + Special. Fire a laser from its new position with G or wait for it to fire automatically. Ride a prop plane for recovery and use Autoland to come down hard.
 
 ## Adding fighters
 
@@ -73,6 +89,7 @@ The build produces two identical files. Use `index.html` for the website and `Va
 
 ## Build and review
 
+- `node tests/faculty.mjs` checks the four CS fighters in Chrome on both sides and together in a match. Use `GAME_URL` to check the published build.
 - `node tests/kris.mjs` and `node tests/kellie.mjs` check selection, controls, movements, ledges, all 12 attacks facing both ways and results in Chrome. The Kris run also captures the dogs roaming and attacking on a turn and at the edges.
 - `node tests/phil.mjs` captures the four specials from both sides in Chrome. `node tests/growth.mjs` tests a larger in-memory roster, including an incomplete final page. No test fighters go into the game.
 - Run `node tests/arenas.mjs` for keyboard, camera, level, stage and simulated gamepad tests in Chrome. `node tests/tour.mjs` runs a seeded CPU tournament and compares opening pressure. Neither test measures human enjoyment.
@@ -89,7 +106,8 @@ The build produces two identical files. Use `index.html` for the website and `Va
 
 - `src/sim.js` runs at 60 ticks per second. `src/fighters.js` defines move data. Drawing positions and cell dimensions have no effect on the hitboxes.
 - `art/guard` holds separate 128 × 128 directional stances. `art/actions` holds frame-by-frame PNGs for each fighter and direction, with extra capless sheets for Thomas. Each grid is eight columns of 176 × 168 cells with foot origin (88, 144). Read across, then down, in `allPoses(kind)` order from `src/sprites.js`. The first four slots correspond to idle. Capped idles use the separate guard assets directly.
-- `art/select` contains Chris, Will, Maddy, Phil, Kris and Kellie. John and Thomas keep the original portraits in `src/art.js`. The original WebP files and their extractor remain in `art/`. The [art notes](art/prompts.md) describe the sources and prompts.
+- `art/select` contains Chris, Will, Maddy, Phil, Kris, Kellie, Michael, Alvin, Isaac and Kevin. John and Thomas keep the original portraits in `src/art.js`. The original WebP files and their extractor remain in `art/`. The [art notes](art/prompts.md) describe the sources and prompts.
+- `src/lab.js` advances the four colleagues' projectiles. `src/lab-art.js` renders the equipment atlas and effects. The moving room edges use the same contact boxes as combat.
 - `src/pack.js` advances the dogs once per game tick. Each has a separate 24-pose sheet in `art/actions`. The lead dog moves from its current position into the strike during startup. `src/field.js` connects Kellie’s hand to the whip and rope and animates the trowel and dig effects.
 - `src/atlas.js` lists the PNGs embedded by `build.mjs`. The game decodes them before selection. The stage, camera and menus live in `src/quad2d.js`, `src/view.js` and `src/main.js`.
 - [Arena art notes and prompts](art/arenas/prompts.md) cover the five new backgrounds. Layouts and collision paths live in `src/arenas.js`, foreground art in `src/landscape.js`, and the selection screen in `src/lobby.js`.
