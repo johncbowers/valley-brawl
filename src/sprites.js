@@ -125,16 +125,18 @@ export function drawFrame(kind, pose, look = 0, dir = 1) {
 // The HUD and off-screen markers use the actual guard's face.
 export function drawPortrait(kind, look, size = 48, zoom = 1.4) {
   const face = new Sheet(size, size);
-  // The same group portrait identifies all three teammates on the HUD.
-  if (kind === 'kris') {
-    const trio = selectArt(kind, look);
+  // Use the group shot for Kris and the updated head from Isaac's poster.
+  // These faces appear on both the selection grid and the score cards.
+  if (kind === 'kris' || kind === 'isaac') {
+    const poster = selectArt(kind, look);
+    const [left,w,h] = kind === 'isaac' ? [47,76,76] : [0,poster.w,poster.h];
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++)
-      face.set(x, y, trio.get(Math.floor((x + 0.5) * trio.w / size), Math.floor((y + 0.5) * trio.h / size)));
+      face.set(x, y, poster.get(left+Math.floor((x + 0.5) * w / size), Math.floor((y + 0.5) * h / size)));
     return face;
   }
   const guard = sheets.get(guardKey(kind, 1)), k = EXTRA[kind][look].dye;
   const scale = zoom * (kind === 'john' ? 0.92 : kind === 'kellie' ? 0.78 : 0.86);
-  const portraits={michael:69,alvin:72,isaac:67,kevin:74};
+  const portraits={michael:69,alvin:72,kevin:74};
   const [centerX,centerY] = kind === 'kellie' ? [65,25] : [portraits[kind]??61,22];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = Math.floor((x - size / 2) / scale + centerX);

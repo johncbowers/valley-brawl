@@ -71,6 +71,7 @@ try {
   // Run the new bottom row in both directions and wrap back around.
   await tap([0,-1],[0,-1]);
   assert.deepEqual(await picks(),['Alvin','Isaac']);
+  await shot('isaac');
   await tap([-1,0],[0,-1]);
   assert.deepEqual(await picks(),['Kevin','Kellie']);
   await tap([0,-1],[0,-1]);
