@@ -1,5 +1,5 @@
 import { sheets } from './atlas.js';
-import { STAGE, kingSteps, STEPS } from './arenas.js';
+import { FLOOD, STAGE, kingSteps, STEPS } from './arenas.js';
 
 // A small pixel layer at the exact collision coordinates sits in front of
 // the painted landscape. Bake its masonry, planks and snow once per arena.
@@ -251,17 +251,27 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
   }
   function water(m) {
     const {height:h,direction:d}=m.river;
-    const surface = Math.round(Y(0)+21-43*h);
+    const surface = Math.round(Y(0)+21-53*h);
     const u = m.frame*d;
+    const rush = m.river.speed / FLOOD.peak;
     r(0,surface+3,W,H,'#1b73bda8');
     for (let x=0;x<W;x+=3) {
-      const y=surface+Math.round(2*Math.sin((x-u*1.7)/11)+Math.cos((x-u)/5));
+      const y=surface+Math.round((2+3*rush)*Math.sin((x-u*3.4)/11)+Math.cos((x-u)/5));
       r(x,y,3,6,'#60cfefc0'); r(x,y,3,2,ice);
       if ((x-u+5000)%36<10) r(x,y,3,1,white);
     }
     for(let j=0;j<36;j++) {
-      const x=(j*41 + d*(m.frame*(1+j%3))%620+620)%620-22, y=surface+6+j*7%21;
-      r(x,y,6+j%11,1,'#90ecff'); r(x+4,y+1,4,1,'#fff8ff');
+      const x=(j*41 + d*(m.frame*(2+j%4))%620+620)%620-22, y=surface+6+j*7%21;
+      r(x,y,6+j%11+Math.round(10*rush),1,'#90ecff'); r(x+4,y+1,4,1,'#fff8ff');
+    }
+    // Whitecaps stream downstream, including in the animated stage preview.
+    if (h>0.3) for(let i=0;i<8;i++) {
+      const x=(i*83+u*4%660+660)%660-36;
+      const y=surface+Math.round(3*Math.sin((x-u*3.4)/11));
+      const crest=Math.round(rush*(4+3*Math.sin(i+m.frame*.19)));
+      for(let k=0;k<crest;k++) r(x+d*k*2,y-k,4,2,ice);
+      r(x+d*crest*2-1,y-crest,5,2,white);
+      if(crest>3) r(x+d*(crest*2+5),y-crest-3,2,2,white);
     }
   }
   return { image, back, platforms, terrain, water };

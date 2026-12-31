@@ -6,7 +6,7 @@ export const ARENAS = {
   western: { name: 'Western Slope', type: 'Open ridge', tip: 'One open ridge. Make every landing count.' },
   oldtown: { name: 'Old Town', type: 'Porches', tip: 'Two fixed porch roofs. A good place to learn.' },
   court: { name: 'Court Square', type: 'Pendulum', tip: 'Ride the swinging clock across the square.' },
-  castle: { name: 'Kids Castle', type: 'Blacks Run', tip: 'When Blacks Run rises, jump to the drawbridge.' },
+  castle: { name: 'Kids Castle', type: 'Blacks Run', tip: 'Flood! Jump to safety or run upstream.' },
   king: { name: 'King Hall', type: 'Bit shift', tip: 'Gold arrows show which steps will rise or fall next.', startOnCenter: true },
 };
 
@@ -22,11 +22,14 @@ const ease = t => t * t * (3 - 2 * t);
 const deck = (x, y, half) => ({ x, y, half });
 const TAU = Math.PI * 2;
 
-export const FLOOD = { period: 1080, warn: 660, rise: 780, fall: 1008, ramp: 72 };
+export const FLOOD = { period: 1080, warn: 660, rise: 780, fall: 1008, ramp: 72, surge: 90, low: 3.25, peak: 5.25 };
 export function riverAt(frame) {
   const { period, warn, rise, fall, ramp } = FLOOD, t = frame % period;
   const height = ease(Math.max(0, Math.min(1, (t - rise) / ramp, (period - t) / ramp)));
-  return { warning: t >= warn && t < rise, height, direction: Math.floor(frame / period) % 2 ? -1 : 1 };
+  // Two strong crests, with a lull between them for regaining ground.
+  const pulse = (1 + Math.cos(TAU * (t-rise-ramp) / FLOOD.surge)) / 2;
+  const speed = height * (FLOOD.low + (FLOOD.peak-FLOOD.low) * pulse);
+  return { speed, warning: t >= warn && t < rise, height, direction: Math.floor(frame / period) % 2 ? -1 : 1 };
 }
 
 // Two bits of reflected Gray code (outer, inner): 01 → 11 → 10 → 00.

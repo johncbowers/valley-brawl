@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARENAS, platformsAt, STAGE, FLOOD, riverAt, STEPS, kingSteps } from '../src/arenas.js';
 import { createMatch, step, NO_INPUT } from '../src/sim.js';
+import { KINDS } from "../src/fighters.js";
 import { createCpu, LEVELS } from '../src/cpu.js';
 
 const pair=[{kind:'john'},{kind:'thomas'}];
@@ -75,10 +76,11 @@ test('Blacks Run warns first, carries feet, spares high ground and reverses',()=
   const cues=[];
   for(let i=0;i<FLOOD.period;i++) {
     for(const e of step(m,input)) if(['water','warning','bell'].includes(e.type)) cues.push([e.type,m.frame]);
-    close(tower.x,-3.1); close(b.x,-4); close(bridge.y,m.platforms[2].y);
+    close(tower.x,-3.1); if(m.frame<=FLOOD.rise) close(b.x,-4); close(bridge.y,m.platforms[2].y);
     if(m.frame<=FLOOD.rise) close(a.x,-1.1);
     if(m.frame===FLOOD.rise+FLOOD.ramp) { assert.ok(a.x>-0.5); assert.equal(m.river.height,1); }
   }
+  assert.ok(b.x>-1 && b.x<1);
   assert.deepEqual(cues,[['warning',FLOOD.warn],['water',FLOOD.rise]]);
   assert.equal(m.river.direction,-1); assert.equal(riverAt(FLOOD.period).height,0);
   assert.ok(m.fighters.every(f=>!f.damage && f.stocks===3));
@@ -99,5 +101,40 @@ test('Will and Maddy use close-range specials only inside their reach',()=>{
       assert.equal(input.x,0); step(m,[input]); for(let i=0;i<18;i++) step(m,[]);
       assert.ok(b.damage>0);
     }
+  }
+});
+
+function flooded(kind,cycle=0) {
+  const m=createMatch([{kind},pair[1]],{arena:'castle'});
+  m.frame=cycle*FLOOD.period+FLOOD.rise+FLOOD.ramp;
+  Object.assign(m.fighters[0],{x:0,y:0,floor:null});
+  return m;
+}
+test('Every fighter can regain ground against either crest, even from rest',()=>{
+  for(const kind of KINDS) for(const cycle of [0,1]) {
+    const m=flooded(kind,cycle), d=cycle?-1:1;
+    for(let i=0;i<40;i++) step(m,[{...NO_INPUT,x:-d}]);
+    const a=m.fighters[0];
+    assert.ok(a.x*d < -0.5 && a.ground && !a.floor,kind);
+  }
+});
+test('High water moves grounded attacks, shields and braced fighters at different rates',()=>{
+  const drift=buttons=>{
+    const m=flooded('john');
+    for(let i=0;i<26;i++) step(m,[{...NO_INPUT,...buttons}]);
+    return m.fighters[0].x;
+  };
+  const idle=drift({});
+  assert.ok(idle>1.75);
+  close(drift({y:-1}),idle*.24);
+  close(drift({shield:true}),idle*.55);
+  close(drift({special:true}),idle);
+});
+test('Four fighters can ride out two floods without pushing each other off',()=>{
+  const m=createMatch([...pair,...pair],{arena:'castle'});
+  m.fighters.forEach((f,i)=>Object.assign(f,{floor:null,x:i*1.6-2.4,y:0}));
+  for(let i=0;i<FLOOD.period*2;i++){
+    step(m,[]);
+    assert.ok(m.fighters.every(f=>f.ground && !f.floor && !f.damage && f.stocks===3));
   }
 });

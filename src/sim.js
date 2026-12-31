@@ -284,12 +284,19 @@ function physics(m, f, inp) {
     const g = f.state === 'stun' ? 23 : s.gravity;
     f.vy = Math.max(f.vy - g * DT, f.state === 'attack' && f.move.drop ? -19 : -s.fall * fast);
   }
-  // The flood carries feet along the deck. Bracing or standing on a
-  // platform is safe, and the current alone cannot take the last step off.
-  if (m.river?.height && f.ground && !f.floor && f.state === 'free' && !f.crouch) {
-    const d = m.river.direction;
-    const room = Math.max(0, STAGE.half - 0.28 - d * f.x);
-    f.x += d * Math.min(room, 1.65 * m.river.height * DT);
+  // Current moves the fighter without adding launch velocity. Leave dashes,
+  // rolls and knockback alone. Stop behind downstream bodies and before the lip.
+  if (m.river?.speed && f.ground && !f.floor &&
+      (f.state === 'free' || f.state === 'shield' || (f.state === 'attack' && !f.move.dash))) {
+    const {direction:d, speed} = m.river;
+    const drift = f.crouch ? 0.24 : f.state === 'shield' ? 0.55 : 1;
+    let room = STAGE.half - 0.28 - d * f.x;
+    for (const other of m.fighters) {
+      if (!other.ground || other.floor || other.state === 'roll') continue;
+      const gap = d * (other.x-f.x);
+      if (gap > 0) room = Math.min(room, gap-0.61);
+    }
+    f.x += d * Math.min(Math.max(0,room), speed * drift * DT);
   }
   f.x += f.vx * DT; f.y += f.vy * DT;
 
