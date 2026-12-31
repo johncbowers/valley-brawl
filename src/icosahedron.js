@@ -16,22 +16,54 @@ for (const [i,a] of vertices.entries()) for (let j=i+1;j<12;j++) {
 const palette=['#391668','#6726bc','#4251ef','#138edc','#13deec','#a4ffff'].map(hex);
 const ink=hex('#210e39'), gold=hex('#ffb422'), shine=hex('#fff596');
 
-export function solidFrame(angle) {
+// Dual vertices are face centers. Sort each ring in the tangent plane
+// around its original vertex so every polygon has cyclic winding.
+function dual(mesh) {
+  const vertices = mesh.faces.map(face => [0,1,2].map(k =>
+    face.reduce((sum,j)=>sum+mesh.vertices[j][k],0)/face.length));
+  const faces = mesh.vertices.map(([x,y,z],i)=>{
+    const ring = mesh.faces.flatMap((face,j)=>face.includes(i)?[j]:[]);
+    const [a,b,c] = vertices[ring[0]];
+    const angle = j => {
+      const [u,v,w] = vertices[j];
+      return Math.atan2((y*c-z*b)*u+(z*a-x*c)*v+(x*b-y*a)*w,
+        Math.hypot(x,y,z)*(a*u+b*v+c*w-(x*u+y*v+z*w)*(x*a+y*b+z*c)/(x*x+y*y+z*z)));
+    };
+    return ring.sort((a,b)=>angle(a)-angle(b));
+  });
+  return {vertices,faces};
+}
+const tetra = {vertices:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],
+  faces:[[0,1,2],[1,2,3],[0,2,3],[0,1,3]]};
+const octa = {vertices:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],
+  faces:Array.from({length:8},(_,i)=>[i&1,2+((i>>1)&1),4+(i>>2)])};
+const icosa = {vertices,faces};
+export const platonic = [tetra,dual(octa),octa,dual(icosa),icosa];
+const colors = [
+  ['#871440','#c71a32','#ff4130','#ff7030','#ffad51','#fff491'],
+  ['#014153','#006b6a','#009886','#02c880','#45fca5','#baffd2'],
+  ['#813004','#c65a00','#f88202','#ffb309','#ffda37','#ffff80'],
+  ['#53148d','#8311af','#b629c6','#e03be5','#ff74ef','#ffc9ff'],
+].map(row=>row.map(hex));
+export function solidFrame(angle, index=4) {
+  const {vertices,faces} = platonic[index];
+  const paletteForFace = colors[index] || palette;
+  const scale = Math.hypot(...vertices[0])/Math.hypot(1,phi);
   const s=new Sheet(36,36), c=Math.cos(angle), d=Math.sin(angle);
   const points=vertices.map(([x,y,z])=>{
-    const a=x*c-z*d, b=x*d+z*c;
-    return [a,.8*y-.6*b,.6*y+.8*b];
+    const a=(x*c-z*d)/scale, b=(x*d+z*c)/scale;
+    return [a,.8*y/scale-.6*b,.6*y/scale+.8*b];
   });
   const project=([x,y])=>[Math.round(18+x*7.6),Math.round(18+y*7.6)];
   for (const face of faces) {
     // The centroid is parallel to the outward normal for every face.
-    const [x,y,z]=[0,1,2].map(i=>face.reduce((sum,j)=>sum+points[j][i],0)/3);
+    const [x,y,z]=[0,1,2].map(i=>face.reduce((sum,j)=>sum+points[j][i],0)/face.length);
     if (z<=0) continue;
     const poly=face.map(j=>project(points[j]));
-    const tone=palette[Math.max(0,Math.min(5,Math.round(2-x-1.35*y+z*.45)))];
+    const tone=paletteForFace[Math.max(0,Math.min(5,Math.round(2-x-1.35*y+z*.45)))];
     s.shape([2,2,34,34],(u,v)=>inside(poly,u,v)?tone:-1);
     poly.forEach(([u,v],i)=>{
-      const [a,b]=poly[(i+1)%3], n=Math.max(Math.abs(a-u),Math.abs(b-v),1);
+      const [a,b]=poly[(i+1)%face.length], n=Math.max(Math.abs(a-u),Math.abs(b-v),1);
       for(let t=0;t<=n;t++) s.set(Math.round(u+(a-u)*t/n),Math.round(v+(b-v)*t/n),v+b<34?shine:gold);
     });
   }

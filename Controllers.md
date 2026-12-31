@@ -37,7 +37,7 @@ Open **Controls → Joy-Cons** and hold the controllers as you play. The X and Y
 
 In **Sideways**, Left and Right have separate sliders. **Together** has its own Pair setting. Settings range from 25% to 60% in five-point steps and are saved in this browser when available. The cutoff applies to each axis independently. The directional buttons on an upright pair still respond immediately.
 
-Try John on the ground. Press Special at Neutral for **Icosa Toss**, then hold straight left or right past the cutoff and press Special for **Rolling Lectern**. A queued attack or special keeps the direction from the button press, even during a landing. With a sideways Joy-Con, the outer L, R, ZL and ZR buttons are inactive. Press either small rail button to shield.
+Try John on the ground. Press Special at Neutral for **Icosa Toss**, then hold straight left or right past the cutoff and press Special for **Cyclocross Charge**. A queued attack or special keeps the direction from the button press, even during a landing. With a sideways Joy-Con, the outer L, R, ZL and ZR buttons are inactive. Press either small rail button to shield.
 
 ### When Bluetooth says connected but the game is waiting
 

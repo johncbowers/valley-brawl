@@ -16,7 +16,7 @@ Try **Side + Special** for Thomas's returning cap, Chris's Detroit Coney Rush or
 
 ### John
 
-Tap **G** with the stick centered for **Icosa Toss**. The spinning solid shatters on impact. Hold left or right and press **G** for **Rolling Lectern**.
+Tap **G** with the stick centered for **Icosa Toss**. The spinning solid shatters on impact. Hold left or right and press **G** for **Cyclocross Charge**. Hold up and press **G** for **Platonic Ascension** to rise through opponents or recover from below a ledge.
 
 
 ### Phil, The Geometer

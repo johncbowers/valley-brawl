@@ -1,6 +1,6 @@
 import { solidFrame, shatter } from './icosahedron.js';
 // Draws everything onto one small canvas of real pixels, which the page then scales by a whole number.
-import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawLectern, drawWheel, drawCap, drawSloth, drawPaper, selectArt, FRAME } from './sprites.js';
+import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawRider, drawWheel, drawCap, drawSloth, selectArt, FRAME } from './sprites.js';
 import { paintQuad, paintBalcony, FLOOR, ORIGIN } from './quad2d.js';
 import { Sheet, hex } from './pixels.js';
 import { STAGE, platformsAt, riverAt, PX } from './arenas.js';
@@ -28,9 +28,35 @@ export function createView(canvas) {
   canvas.width = W; canvas.height = H;
   const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
   const quad = paintQuad(), back = picture(quad.back), front = picture(quad.front), balcony = picture(paintBalcony(Math.round(STAGE.balcony * 2 * PX)));
-  const lectern = picture(drawLectern()), wheels = [0, 1, 2, 3].map(i => picture(drawWheel(i * Math.PI / 20))), caps = [0, 1, 2, 1].map(n => picture(drawCap(n))), papers = [0, 1, 2, 3, 4, 5].map(n => picture(drawPaper(n)));
+  const wheels = [0, 1, 2, 3].map(i => picture(drawWheel(i * Math.PI / 20))), caps = [0, 1, 2, 1].map(n => picture(drawCap(n)));
   const sloths = [0, 1, 2].map(i => picture(drawSloth(i)));
   const solids = Array.from({length:36},(_,i)=>picture(solidFrame(i*Math.PI/18)));
+  const orbit = [0,1,2,3].map(i=>solids.map((_,j)=>picture(solidFrame(j*Math.PI/18,i))));
+  orbit.push(solids);
+  const riders = new Map();
+  function ride(f,look,x,y) {
+    if (!riders.has(look)) riders.set(look,Array.from({length:6},(_,n)=>picture(drawRider(n,look))));
+    const t=f.t-f.move.startup;
+    const frame=t<0 || t>=f.move.active ? 0 : Math.floor(t/3)%6;
+    put(riders.get(look)[frame],x-72,y-140,f.face<0);
+  }
+  function ascend(f,x,y,front) {
+    const t=f.t, envelope=Math.min(1,t/6,(f.move.startup+f.move.active+6-t)/6);
+    if (envelope<=0) return;
+    for (let i=0;i<5;i++) {
+      const angle=2*Math.PI*i/5+t*.23, depth=Math.sin(angle);
+      if ((depth>=0)!==front) continue;
+      const u=x+f.face*Math.cos(angle)*54*envelope;
+      const v=y-20-t*2+depth*29*envelope;
+      const img=orbit[i][(t*(i%2?3:2)+7*i)%36];
+      const size=Math.round((31+depth*4)*envelope);
+      g.save();
+      g.shadowColor=['#ff4927','#24ff91','#ffdf32','#fc5dff','#2feaff'][i];
+      g.shadowBlur=6;
+      g.drawImage(img,Math.round(u-size/2),Math.round(v-size/2),size,size);
+      g.restore();
+    }
+  }
   const flakes = Array.from({ length: 90 }, (_, i) => ({ x: i * 97 % W, y: i * 53 % H, v: 0.3 + i % 4 * 0.16 }));
 
   // Each drawing is made once, the first time it is needed; warm() gets ahead of that while the menu is up.
@@ -154,7 +180,7 @@ export function createView(canvas) {
     let pose = poseFor(f, time); const jolt = f.hitstop && f.state === 'stun' ? (f.hitstop & 1 ? 2 : -2) : v && f.charge && f.t < v.startup ? Math.floor(time) & 1 : 0;
     const on = v && v.prop && f.t > v.startup - 3 && f.t < v.startup + v.active + 6;
     if (on && v.prop === 'wheel') put(wheels[Math.floor(time / 2) % 4], x - 30, y - 34, f.face > 0);
-    if (on && v.prop === 'papers') for (let i = 0; i < 6; i++) { const b = time * 0.22 + i * 1.05; if (Math.sin(b) < 0) put(papers[(i + (time >> 2)) % 6], x + Math.cos(b) * 34 - 8, y - ((i * 22 + time * 3) % 130) - 4); }
+    if (v?.prop === 'platonic') ascend(f,x,y,false);
     if (on && v.prop === 'steam') {
       const t=f.t-v.startup;
       if(t>0) {
@@ -171,7 +197,8 @@ export function createView(canvas) {
     if (blink) g.globalAlpha = 0.58;
     const img=sprite(a.kind, a.look, pose, f.face);
     if(f.spec.faculty) lab.behind(f,x,y,img);
-    body(img, x + jolt, y + (f.state === 'ledge' ? 32 : 0));
+    if (v?.prop === 'cross' && f.t >= v.startup-6 && f.t < v.startup+v.active+9) ride(f,a.look,x,y);
+    else body(img, x + jolt, y + (f.state === 'ledge' ? 32 : 0));
     if(v?.shoot==='icosahedron' && f.t<=v.startup) put(solids[f.t%36],x-28*f.face-18,y-122,f.face<0);
     if(f.spec.faculty) lab.front(f,m,x,y);
     if (a.kind === 'kellie' && v?.prop) kit.effect(f, pose, x + jolt, y);
@@ -182,7 +209,7 @@ export function createView(canvas) {
       if (t>0.35) math.diagram(x+f.face*(18+12*t),y-97,f.t,Math.round(2+7*t));
     }
     if (on && v.prop === 'tiles' && f.t>v.startup) math.wave(x,y,f.t-v.startup);
-    if (on && v.prop === 'papers') for (let i = 0; i < 6; i++) { const b = time * 0.22 + i * 1.05; if (Math.sin(b) >= 0) put(papers[(i + (time >> 2)) % 6], x + Math.cos(b) * 34 - 8, y - ((i * 22 + time * 3) % 130) - 4); }
+    if (v?.prop === 'platonic') ascend(f,x,y,true);
     if (on && f.t > v.startup && f.t <= v.startup + v.active) {
       if (v.prop === 'flash') {
         star(x + f.face * 45, y - 90, 34, '#f8d058');
@@ -197,7 +224,6 @@ export function createView(canvas) {
         }
       }
     }
-    if (on && v.prop === 'lectern') put(lectern, x + f.face * 52 - 20, y - 55 - (Math.floor(time / 4) & 1), f.face < 0);
     if (f.state === 'shield') { const r = 30 + f.shield * 0.32, cy = y - 54; disc(x, cy, r, tag, r - 2); disc(x, cy, r - 3, '#f8f8f8', r - 4); g.fillStyle = tag; for (let j = -r | 0; j < r; j += 2) for (let i = -r | 0; i < r; i += 2) if (i * i + j * j < (r - 4) ** 2 && (i + j & 3) === 0) g.fillRect(x + i, cy + j, 1, 1); }
     if (f.state === 'dazed') for (let i = 0; i < 3; i++) { const b = time * 0.12 + i * 2.1; star(x + Math.cos(b) * 20, y - 118 + Math.sin(b) * 5, 4, '#f8d848', 5); }
   }

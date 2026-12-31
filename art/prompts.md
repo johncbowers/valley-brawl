@@ -77,3 +77,7 @@ Create an asset sheet for a 16-bit pixel fighting game. EXACTLY NINE small isola
 Top row: 1. normal three-quarter right smiling, VR visor up on forehead above brows. 2. determined three-quarter right same angle visor up. 3. Running facing right more in profile, visor up.
 Middle row: 4. cheering face looking straight ahead at viewer, visor up. 5. hurt facing right looking up with mouth open, visor up. 6. three-quarter facing right VR visor halfway down over eyebrows, eyes visible.
 Bottom row: ALL THREE VISORS DOWN COMPLETELY COVERING BOTH EYES, HAIR VISIBLE ABOVE. 7. three-quarter right with cyan VR goggles over eyes, smiling. 8. running right profile, goggles over eyes. 9. three-quarter right looking slightly down, goggles over eyes. Full hair silhouette every time. Transparent space between every sprite.
+
+### John — Cyclocross Charge, 2026-12-31
+
+Original OpenAI image generation from the existing John sprite at King Hall. Prompt summary — six transparent side-view frames of John in his mustard tweed jacket, dark polo and trousers, brown shoes and swept hair with a grey fade. Ride a turquoise cyclocross bicycle with drop bars, thin spokes and knobby tires. Lift out of the saddle, tuck forward and push the pedals through a full revolution. Fixed axles, right-facing, three columns by two rows. Export at 144 px per cell with binary alpha. Mirror at runtime. Platonic Ascension uses original mesh code.

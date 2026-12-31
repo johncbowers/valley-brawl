@@ -1,5 +1,5 @@
 import { FIGHTERS, KINDS } from './fighters.js';
-import { Sheet, hex, local, layers, ramp } from './pixels.js';
+import { Sheet, hex } from './pixels.js';
 import { JOHN_SELECT, THOMAS_SELECT } from './art.js';
 import { sheets, guardKey, actionKey } from './atlas.js';
 
@@ -148,9 +148,11 @@ export function drawPortrait(kind, look, size = 48, zoom = 1.4) {
 
 
 // Props
-export function drawLectern() {
-  const s = new Sheet(40, 56), [d, a, b, c, e] = ramp('#180800', '#482010', '#784020', '#a86838', '#d09858'), sp = local(20, 54, 0);
-  layers(s, sp, [-18, -52, 18, 0], [{ c: b, poly: [[-11, -40], [11, -40], [12, -5], [-12, -5]] }, { c: a, poly: [[5, -40], [11, -40], [12, -5], [6, -5]], clip: true }, { c: c, w: 1.4, path: [[-9, -38], [-10, -7]], clip: true }, { c: c, poly: [[-16, -42], [14, -50], [16, -44], [-14, -37]] }, { c: e, w: 1.2, path: [[-15, -42], [13, -49]], clip: true }, { c: hex('#f8f4e8'), poly: [[-9, -44.6], [7, -48.8], [8, -46.6], [-8, -42.4]], clip: true }, { c: hex('#801830'), poly: [[-7, -34], [4, -34], [4, -14], [-1.5, -10], [-7, -14]] }, { c: hex('#e8b030'), w: 1.3, path: [[-4, -28], [1, -28], [1, -20], [-4, -20], [-4, -28]], clip: true }, { c: a, poly: [[-15, -7], [15, -7], [15, -3], [-15, -3]] }, { c: d, w: 5, path: [[-10, -2.4], [-9.9, -2.4]] }, { c: d, w: 5, path: [[10, -2.4], [10.1, -2.4]] }, { c: hex('#98a0b0'), w: 1.4, path: [[-10, -2.4], [-9.9, -2.4]], clip: true }, { c: hex('#98a0b0'), w: 1.4, path: [[10, -2.4], [10.1, -2.4]], clip: true }], INK); return s;
+export function drawRider(n, look = 0) {
+  const s = new Sheet(144,144);
+  s.stamp(sheets.get('actions/cross'), -144*(n%3), -144*Math.floor(n/3));
+  const k = EXTRA.john[look].dye;
+  return k ? dyed(s,k) : s;
 }
 export function drawWheel(turn) {
   const s = new Sheet(60, 60);
@@ -165,8 +167,4 @@ export function drawCap(n) {
   const s = new Sheet(40, 24);
   s.stamp(sheets.get('actions/caps'), -n * 40, 0);
   return s;
-}
-export function drawPaper(n) {
-  const s = new Sheet(16, 16), a = n * 0.7, k = n % 3 === 1 ? 0.35 : 1;
-  layers(s, local(8, 8, a), [-5, -6, 5, 6], [{ c: hex('#f8f4e8'), poly: [[-4, -5 * k], [4, -5 * k], [4, 5 * k], [-4, 5 * k]] }, ...(k === 1 ? [{ c: hex('#98a0b8'), w: 0.9, path: [[-2.6, 0], [2.6, 0]], clip: true }, { c: hex('#98a0b8'), w: 0.9, path: [[-2.6, 2.4], [1.6, 2.4]], clip: true }, { c: hex('#d82838'), w: 1.3, path: [[1.4, -3.4], [3, -2]], clip: true }] : [])], INK); return s;
 }
