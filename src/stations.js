@@ -1,10 +1,10 @@
-import { FIGHTERS, KINDS } from './fighters.js';
+import { FIGHTERS } from './fighters.js';
 import { PAGE, pageOf, pages, stepPage } from './roster.js';
 import { tagColor, label } from './seats.js';
 
 // Each seat keeps its own grid DOM, including focus and the current page.
 // The second column reverses the layout, never the lettering on the artwork.
-export function createStation(host, slot, { face, stance, artwork, pick, random, lock }) {
+export function createStation(host, slot, { kinds:KINDS, face, stance, artwork, pick, random, lock }) {
   const panel=document.createElement('section');
   panel.className='station';
   panel.dataset.slot=slot;

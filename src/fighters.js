@@ -230,6 +230,21 @@ Object.assign(FIGHTERS, {
       dspecial:hit(10,35,19,14,57,7.3,9.1,[[0,0.12,0.56],[0.85,0.23,0.4],[-0.85,0.23,0.4]],{drop:true,spread:true,prop:'land'}),
     },
   },
+  jimmy: {
+    name:'Jimmy', title:'King Hall Guardian', style:'power', accent:'#b77938',
+    weight:116, run:5.95, air:5.2, jump:11.5, gravity:29, fall:14,
+    tip:'Down + Special reflects shots. Select Jimmy again for purple and gold.',
+    specials:['Federalist Papers','Executive Order','We the People','Checks and Balances'],
+    moves:{
+      ...normals('john'),
+      jab:hit(5,4,10,4,46,4,2,[[.82,1.55,.4],[1.43,1.62,.26]]),
+      side:hit(17,6,24,16,42,7.6,9,[[.8,.8,.55],[1.46,.46,.47]],{charge:true,prop:'bill'}),
+      nspecial:hit(16,10,21,0,0,0,0,[],{shoot:'paper',limit:1}),
+      sspecial:hit(13,18,25,12,48,7.1,7.3,[[.99,.95,.67]],{dash:11,once:true,prop:'seal'}),
+      uspecial:hit(7,19,8,2,84,4,1,[[0,1,.95]],{rise:15.3,multi:5,prop:'whirl',helpless:true}),
+      dspecial:hit(4,21,17,0,0,0,0,[],{reflect:true}),
+    },
+  },
 });
 
 export const KINDS = Object.keys(FIGHTERS);

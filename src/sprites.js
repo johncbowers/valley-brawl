@@ -25,11 +25,18 @@ const alternates = [{}, { dye: [0.5, 1.5, 0.65] }, { dye: [2, 0.6, 0.6] }, { dye
 const EXTRA = {
   ...Object.fromEntries(KINDS.map(k => [k, alternates])),
   // Spare outfits swap the navy, in the reference art as well as the drawn frames.
+  jimmy: [{}, {dye:"purple"}, {dye:"green"}, {dye:"blue"}],
   john: [{}, { dye: [0.55, 1.35, 0.55] }, { dye: [2.1, 0.55, 0.5] }, { dye: [1.35, 1.3, 0.72] }],
   thomas: [{}, { dye: [0.55, 1.5, 0.5] }, { dye: [2.1, 0.6, 0.5] }, { dye: [1.4, 1.4, 0.72] }],
 };
 const isNavy = c => (c & 255) > (c >> 16) * 1.25 && (c & 255) > 24 && (c & 255) < 200;
-const dye = (c, k) => !k || !isNavy(c) ? c : (Math.min(248, Math.round((c >> 16) * k[0] / 8) * 8) << 16 | Math.min(248, Math.round((c >> 8 & 255) * k[1] / 8) * 8) << 8 | Math.min(248, Math.round((c & 255) * k[2] / 8) * 8));
+function patina(c,k) {
+  const v=c>>16, b=c&255;
+  if(v>174 && b<128 || v>210) return c;
+  const channels=k==='purple'?[.72,.4,1.15]:k==='green'?[.29,1,.78]:[.27,.6,1.18];
+  return channels.reduce((out,m)=>(out<<8)|Math.min(255,Math.round(m*v)),0);
+}
+const dye = (c, k) => typeof k==='string'?patina(c,k): !k || !isNavy(c) ? c : (Math.min(248, Math.round((c >> 16) * k[0] / 8) * 8) << 16 | Math.min(248, Math.round((c >> 8 & 255) * k[1] / 8) * 8) << 8 | Math.min(248, Math.round((c & 255) * k[2] / 8) * 8));
 // Reference pictures, unpacked into colour sheets.
 const CHARS = Array.from({ length: 92 }, (_, i) => i + 35).filter(c => c !== 96 && c !== 92).map(c => String.fromCharCode(c));
 function unpack(art) { const s = new Sheet(art.w, art.h), pal = art.pal.map(hex); art.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') s.set(x, y, pal[CHARS.indexOf(c) - 12]); })); return s; }
@@ -103,6 +110,7 @@ export function poseFor(f, time) {
   if (!f.ground) return loop(f.vy > 0 ? 'rise' : 'fall');
   if (f.crouch) return loop('crouch');
   if (Math.abs(f.vx) > 0.9) return loop('run', Math.abs(f.x) * 14 * 5 / 7 + 1000);
+  if(f.kind==='jimmy' && f.idleTicks%360>=282) return loop('win',Math.min(40,f.idleTicks%360-282));
   return loop('idle', time + f.slot * 11);
 }
 export const allPoses = kind => [...Object.values(LOOPS).flatMap(([, set]) => set), ...Object.values(MOVES[kind]).flatMap(m => [...m.w, ...m.h, ...m.r])];
@@ -138,7 +146,7 @@ export function drawPortrait(kind, look, size = 48, zoom = 1.4) {
   }
   const guard = sheets.get(guardKey(kind, 1)), k = EXTRA[kind][look].dye;
   const scale = zoom * (kind === 'john' ? 0.92 : kind === 'kellie' ? 0.78 : 0.86);
-  const portraits={michael:69,alvin:72,kevin:74};
+  const portraits={jimmy:65,michael:69,alvin:72,kevin:74};
   const [centerX,centerY] = kind === 'kellie' ? [65,25] : [portraits[kind]??61,22];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = Math.floor((x - size / 2) / scale + centerX);

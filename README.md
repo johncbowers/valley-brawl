@@ -125,3 +125,12 @@ The build produces two identical files. Use `index.html` for the website and `Va
 - `src/atlas.js` lists the PNGs embedded by `build.mjs`. The game decodes them before selection. The stage, camera and menus live in `src/quad2d.js`, `src/view.js` and `src/main.js`.
 - [Arena art notes and prompts](art/arenas/prompts.md) cover the nine painted backgrounds. Layouts and collision paths live in `src/arenas.js`, foreground art in `src/landscape.js`, and the selection screen in `src/lobby.js`.
 - Press Start 2P uses the SIL Open Font License 1.1. The license is included in the game file.
+
+### King Hall challenge
+
+A human win at King Hall reveals **Face Jimmy**. The winner keeps their fighter and controls for a one-stock duel with a Medium CPU. **Try again** repeats a lost challenge. Leaving before winning means earning another invitation. Winning unlocks Jimmy for this browser and site. Private sessions and the offline file can have separate saves.
+
+- **Q** from John opens the last page. Select Jimmy again or move horizontally on his single-fighter page to switch between bronze and purple with gold highlights.
+- **Federalist Papers** sends three pages. **Executive Order** dashes behind a wax seal. **We the People** rises in a swirl of paper. **Checks and Balances** returns free projectiles. Tethered attacks, the returning cap and Kevin’s robot stay with their owners.
+- Charge **Side + Attack** for the Bill of Rights scroll slam. Leave Jimmy idle to see him fix his hair and take the statue pose.
+- Run `node tests/jimmy.mjs` for the browser challenge and unlock checks.

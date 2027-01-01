@@ -245,3 +245,9 @@ table{border-collapse:collapse;width:100%}td,th{font-weight:400;text-align:left;
 .compact .tile img{height:26rem;top:3rem}
 .compact .short img{height:auto;top:50%}
 .compact .short .stance img{transform:translateY(-50%)}
+
+#ratify{font-size:9rem;line-height:15rem;margin:8rem 0 14rem;color:#fff2c9}
+#results.reveal{top:68rem;background:linear-gradient(125deg,#261641fa,#110e29fa);border:2rem solid #edba6a;box-shadow:0 4rem #130f29}
+#results.reveal #winner{font-size:17rem;line-height:23rem}
+#results.reveal button{font-size:8rem}
+#jimmy .guide{left:100rem;padding:2rem 5rem;font-size:6rem}

@@ -1,6 +1,6 @@
 import { createStation } from './stations.js';
 import { ARENAS } from './arenas.js';
-import { FIGHTERS, KINDS as kinds } from './fighters.js';
+import { FIGHTERS, KINDS } from './fighters.js';
 import { LEVELS } from './cpu.js';
 import { PAGE, stepFace, stepPage, pageOf, pages } from './roster.js';
 import { pads, readPad, setSideways, JOY_ZONE, joyZone, setJoyZone, joyLink, gamepadIssue } from './input.js';
@@ -37,7 +37,8 @@ function dropdown(title,choices,selected,onChange) {
   return list;
 }
 
-export function createLobby(view, face, start) {
+export function createLobby(view, face, start, unlocked) {
+  const kinds=KINDS.filter(k=>k!=='jimmy'||unlocked);
   const slots = kinds.slice(0,4).map((kind,i)=>({
     kind, by:['keys1','cpu','off','off'][i], level:'Easy', cursor:i,
   }));
@@ -55,8 +56,8 @@ export function createLobby(view, face, start) {
       if(prior?.by===p.by && prior.kind===p.kind) p.look=prior.look;
     }
     for(const p of on) if(p.look===undefined) {
-      let look=0;
-      while(on.some(o=>o.kind===p.kind && o.look===look)) look++;
+      let look=p.kind==='jimmy' && p.purple?1:0;
+      while(on.some(o=>o.kind===p.kind && o.look===look)) look=(look+1)%4;
       p.look=look;
     }
     return on;
@@ -69,12 +70,12 @@ export function createLobby(view, face, start) {
   }
   let stations;
   const makeStations=()=>slots.map((_,i)=>createStation($('stations'),i,{
-    face, stance:k=>pictures['stance-'+k+'0'] ||= view.stance(k,0),
+    kinds, face, stance:k=>pictures['stance-'+k+'0'] ||= view.stance(k,0),
     artwork:p=>pictures[p.kind+p.look] ||= view.artwork(p.kind,p.look),
     pick:choose, random, lock,
   }));
 
-  const tiles = kinds.map((k,i)=>{
+  function makeTile(k,i){
     const tile=button('tile',FIGHTERS[k].name);
     tile.id=k;
     tile.style.setProperty('--accent',FIGHTERS[k].accent || '#5771bc');
@@ -102,7 +103,14 @@ export function createLobby(view, face, start) {
     tile.append(caption,flags); tile.onclick=()=>choose(active,i);
     $('grid').append(tile);
     return { tile, flags };
-  });
+  }
+  const tiles=kinds.map(makeTile);
+  function unlock() {
+    if(kinds.includes('jimmy')) return;
+    kinds.push('jimmy');
+    tiles.push(makeTile('jimmy',kinds.length-1));
+    $('stations').replaceChildren(); stations=null;
+  }
   const stages=arenas.map((k,i)=>{
     const a=ARENAS[k], tile=button('arenaTile',a.name);
     const img = new Image(); img.alt=''; img.src=thumbs[k]=view.preview(k);
@@ -256,6 +264,10 @@ export function createLobby(view, face, start) {
     const s=slots[i];
     returning.delete(s);
     if(s.by==='off') s.by='cpu';
+    if(s.kind==='jimmy' && kinds[index]==='jimmy') {
+      s.purple=!s.purple;
+      outfits.delete(i);
+    }
     s.cursor=index;
     s.kind=kinds[index];
     sound(); redraw();
@@ -636,7 +648,7 @@ export function createLobby(view, face, start) {
     redraw();
   }
   return {
-    open:reconnect, chosen, controllers, animate,
+    open:reconnect, unlock, kinds, chosen, controllers, animate,
     get arena(){return arena;},
     get page(){return pageOf(slots[active].cursor);},
     get modal(){return !$('stages').hidden || !$('controls').hidden;},

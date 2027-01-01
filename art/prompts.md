@@ -85,3 +85,11 @@ Original OpenAI image generation from the existing John sprite at King Hall. Pro
 ### Thomas — The Dyno, 2026-12-31
 
 OpenAI image generation from the existing Brooklyn right-facing guard sprite. Prompt summary — six transparent pixel-art bouldering poses, three columns by two rows, matching Thomas’s beard, striped cycling cap, black tee, forearm tattoo, indigo jeans and black shoes. Chalk clap, extension, airborne reach, one-handed catch of an orange jug, swing, two-handed pull-up. Second edit removes only the cap to reveal a bald crown with short dark sides during Flung Cap. Export the two variants in actions/dyno.png, each with a 128 px launch row and 160 px catch row. No photo assets.
+
+## Jimmy — 2026-12-31
+
+Original OpenAI image generation adapted from the user-supplied photograph of the King Hall statue. The reference photo is not bundled. The earlier mustached concept was discarded.
+
+- Portrait prompt summary — full-length solemn young bronze figure, smooth hair, rolled shirt sleeves, suspenders, fitted trousers, shoes, dark copper shading and gold rim light. Match the supplied stance. Raise the draft Constitution in his left hand. In his lowered right hand, pinch a feather pen as for writing, nib inward, ivory plume angled up to the viewer’s left.
+- Two transparent four-by-four animation sheets cover movement and attacks, including the quill lunge, scroll slam, wax seal, rising papers and parchment guard. Registered at the boot line, mapped into 80 cells in each facing. Purple, green and blue palettes reuse the same art.
+- King Hall challenge uses a small empty-plinth patch generated from the existing arena. JMU describes [Big Jimmy and the quill](https://www.jmu.edu/admissions/explore/spirit-traditions.shtml).

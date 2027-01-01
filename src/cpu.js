@@ -37,6 +37,11 @@ function signature(me, foe, dir, dist, dy, shots, r) {
       if(me.ground && dist>2.3 && dist<5.4 && !active('bot') && r<0.41) return {x:dir};
       if(facing && dist>2.2 && dist<7.6 && r<0.53) return {};
       break;
+    case 'jimmy':
+      if(shots.some(s=>s.owner!==me.slot && Math.abs(s.x-me.x)<3 && (me.x-s.x)*s.vx>0)) return {y:-1};
+      if (dist>3.4 && facing && r<.66) return {};
+      if (dash && dist>1.6 && dist<4 && r<.65) return {x:dir};
+      break;
     case 'john':
       if (dist > 2.6 && dist < 8.8 && facing && r < 0.36 && !active('icosahedron')) return {};
       if (dist > 2 && dist < 4.8 && dash && r < 0.5) return { x: dir };

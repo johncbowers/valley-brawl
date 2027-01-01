@@ -130,7 +130,7 @@ export function createView(canvas) {
   const puff = (x,y,i) => g.drawImage(coffee,i*64,64,64,64,Math.round(x)-32,Math.round(y)-60,64,64);
   const land = landscape({g, W, H, PX, X, Y, rect, disc, picture});
   function scenery(key = 'quad') {
-    if (key !== 'quad') { land.back(key, cam, ox, oy); return; }
+    if (key !== 'quad') { land.back(key, cam, ox, oy, actors.some(a=>a.kind==='jimmy')); return; }
     const bx = Math.round(W / 2 - 240 - cam.x * FAR + ox), by = Math.round(GROUND - FLOOR + cam.y * FAR + oy);
     g.drawImage(back, bx - ORIGIN.x, by - ORIGIN.y);
     for (const [x, y, k] of quad.lights) { const on = (Math.floor(time / 22) + k) % 2; rect(bx + x, by + y, 2, 2, k ? (on ? '#f8d848' : '#b07820') : on ? '#c070f8' : '#6830a8'); if (on) rect(bx + x, by + y, 1, 1, '#f8f0f8'); }
@@ -219,6 +219,10 @@ export function createView(canvas) {
     let pose = poseFor(f, time); const jolt = f.hitstop && f.state === 'stun' ? (f.hitstop & 1 ? 2 : -2) : v && f.charge && f.t < v.startup ? Math.floor(time) & 1 : 0;
     const on = v && v.prop && f.t > v.startup - 3 && f.t < v.startup + v.active + 6;
     if (v?.prop === 'platonic') ascend(f,x,y,false);
+    if(on && v.prop==='whirl') for(let i=0;i<6;i++) {
+      const angle=f.t*.28+i*Math.PI/3;
+      parchment(x+47*Math.cos(angle),y-((f.t*5+i*21)%126),f.t+i*5);
+    }
     if (on && v.prop === 'steam') {
       const t=f.t-v.startup;
       if(t>0) {
@@ -254,6 +258,11 @@ export function createView(canvas) {
     }
     if (on && v.prop === 'tiles' && f.t>v.startup) math.wave(x,y,f.t-v.startup);
     if (v?.prop === 'platonic') ascend(f,x,y,true);
+    if(v?.reflect && f.t>v.startup && f.t<=v.startup+v.active)
+      for(let i=0;i<8;i++) {
+        const u=f.t*.16+i*Math.PI/4;
+        star(x+Math.cos(u)*57,y-58+Math.sin(u)*60,4,'#ffdd65',4);
+      }
     if (on && f.t > v.startup && f.t <= v.startup + v.active) {
       if (v.prop === 'flash') {
         star(x + f.face * 45, y - 90, 34, '#f8d058');
@@ -271,10 +280,18 @@ export function createView(canvas) {
     if (f.state === 'shield') { const r = 30 + f.shield * 0.32, cy = y - 54; disc(x, cy, r, tag, r - 2); disc(x, cy, r - 3, '#f8f8f8', r - 4); g.fillStyle = tag; for (let j = -r | 0; j < r; j += 2) for (let i = -r | 0; i < r; i += 2) if (i * i + j * j < (r - 4) ** 2 && (i + j & 3) === 0) g.fillRect(x + i, cy + j, 1, 1); }
     if (f.state === 'dazed') for (let i = 0; i < 3; i++) { const b = time * 0.12 + i * 2.1; star(x + Math.cos(b) * 20, y - 118 + Math.sin(b) * 5, 4, '#f8d848', 5); }
   }
+  function parchment(x,y,t) {
+    g.save(); g.translate(Math.round(x),Math.round(y)); g.rotate(t*.17);
+    rect(-12,-8,24,17,'#351530'); rect(-11,-7,22,15,'#ffdda0');
+    rect(-10,-6,19,12,'#fff3cf');
+    for(let i=0;i<3;i++) rect(-8,-4+i*3,14-i*2,1,'#a66b3e');
+    disc(6,4,3,'#cd2c33');g.restore();
+  }
   function drawShots(m) {
     for (const s of m.shots) {
       const x = X(s.x), y = Y(s.y);
-      if (s.lab) lab.projectile(s,m.fighters[s.owner],x,y);
+      if(s.type==='paper') parchment(x,y,s.t*s.dir);
+      else if (s.lab) lab.projectile(s,m.fighters[s.owner],x,y);
       else if (s.type === 'trowel') kit.toss(s, x, y);
       else if (s.type === 'packing') math.flight(x,y,s);
       else if (s.type === 'cardinal') {
@@ -363,7 +380,13 @@ export function createView(canvas) {
       } else { still(); scenery(arena); snowfall(arena); }
       warm(6);
     },
-    win(m, dt) { time += dt * 60; still(); scenery(m.arena); const a = actors[m.winner]; if (a) big(a, 130, H - 14, false); snowfall(m.arena); },
+    win(m, dt, elapsed) { time += dt * 60; still(); scenery(m.arena); if(m.reveal && elapsed>=1.45) {
+        land.back('king',cam,0,0,true);
+        rect(0,0,W,H,'#0d0822b0');
+        big({kind:'jimmy',look:0},130,H-14,false);
+        return;
+      }
+      const a = actors[m.winner]; if (a) big(a, 130, H - 14, false); snowfall(m.arena); },
     redraw() {},
   };
 }

@@ -136,12 +136,13 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
     if (!images.has(key)) images.set(key,picture(sheets.get('arenas/' + key)));
     return images.get(key);
   };
-  function back(key, cam, ox, oy) {
+  function back(key, cam, ox, oy, empty) {
     // Clamp to available bleed even during a powerful launch.
     const x = Math.max(-64, Math.min(0, Math.round(-32 - cam.x * 0.21 + ox)));
     const art = image(key);
     const y = Math.max(H-art.height, Math.min(0, Math.round((key === 'court' || key === 'king' ? -1 : -17) + cam.y * 0.18 + oy)));
     g.drawImage(art,x,y);
+    if(key==='king' && empty) g.drawImage(image('plinth'),x+350,y+128);
     r(0,0,W,H, key === 'castle' ? '#b6d5fc42' : key === 'massanutten' ? '#c9b9f028' : '#241a4830');
   }
   function line(x0,y0,x1,y1,w,col) {

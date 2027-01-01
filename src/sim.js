@@ -35,7 +35,7 @@ function setState(f, state) { f.state = state; f.t = 0; f.move = null; f.moveId 
 function startMove(m, f, id) {
   const move = f.spec.moves[id];
   if (move.shoot && m.shots.filter(s => s.owner === f.slot &&
-    (!f.spec.faculty || s.type === move.shoot)).length >= move.limit) return false;
+    (!(f.spec.faculty || f.kind==='jimmy') || s.type === move.shoot)).length >= move.limit) return false;
   setState(f, 'attack');
   f.move = move; f.moveId = id; f.struck.clear();
   if (move.lunge) f.vx = f.face * move.lunge;
@@ -94,8 +94,10 @@ function runMove(m, f, inp) {
     if (v.rise) { f.vy = v.rise; f.vx = inp.x * 4.5; f.ground = false; f.floor = null; }
     if (v.shoot) shoot(m, f, v.shoot);
     if (v.prop === 'whip' || v.prop === 'dig') emit(m, v.prop, f);
+    if (v.prop === 'bill' && f.ground) emit(m,'slam',f,{x:f.x+1.25*f.face});
     if (v.prop === 'tiles') emit(m,'slam',f);
   }
+  if(v.shoot==='paper' && [5,9].includes(f.t-v.startup)) shoot(m,f,'paper');
   if (v.dash) {
     if (active) { f.vx = f.face * v.dash; if (!f.ground) f.vy = Math.max(f.vy, -1.2); }
     else f.vx *= 0.88;
@@ -110,6 +112,11 @@ function runMove(m, f, inp) {
 function shoot(m, f, type) {
   const base = { owner: f.slot, type, x: f.x + f.face * 0.7, y: f.y + 1.35, t: 0, dir: f.face, struck: new Map() };
   if (f.spec.faculty) return sendTool(m,f,base);
+  if(type==='paper') {
+    const i=(f.t-f.move.startup-1)/4;
+    m.shots.push({...base,vx:f.face*10,vy:1.2-1.2*i,r:.2,dmg:i===2?5:2,angle:40,
+      base:i===2?5:1.4,growth:i===2?5:0,life:48});
+  }
   if (type === 'trowel') m.shots.push({
     ...base, x:f.x + f.face * 1.30, y:f.y + 1.42, vx:f.face * 10.8, vy:2.8,
     r:0.23, dmg:7, angle:47, base:5.5, growth:4.8, life:57,
@@ -170,6 +177,20 @@ function stepShots(m) {
       emit(m, 'dig', o, {x:s.x, y:0});
       continue;
     }
+    // Reflect free projectiles before floor bursts or ordinary contacts.
+    // Returning equipment must stay attached to its original fighter.
+    if (!s.passive && s.t<s.life && !['bot','sloth','gamepad','cap'].includes(s.type)) {
+      const guard=m.fighters.find(f=>f.slot!==s.owner && f.move?.reflect &&
+        f.t>f.move.startup && f.t<=f.move.startup+f.move.active &&
+        touches(f,s.x,s.y,(s.r||.2)+.34) && (s.x-f.x)*s.vx<=0);
+      if(guard) {
+        s.owner=guard.slot; s.dir=-Math.sign(s.vx||s.dir);
+        s.vx=-s.vx; s.vy=-s.vy; s.struck.clear();
+        s.life=Math.max(s.life,s.t+35);
+        emit(m,'counter',guard);
+        continue;
+      }
+    }
     if (s.type === 'icosahedron') {
       const floor = [{ x: 0, y: 0, half: STAGE.half }, ...m.platforms].some(p => wasY >= p.y && s.y <= p.y + 0.05 && Math.abs(s.x - p.x) <= p.half);
       if (floor || m.fighters.some(f => f.slot !== s.owner && touches(f, s.x, s.y, s.r))) { shatter(m, o, s); continue; }
@@ -180,7 +201,7 @@ function stepShots(m) {
       s.struck.set(f.slot, s.t);
       strike(m, o, f, s, Math.sign(s.vx) || s.dir, 1, s);
       if (s.lab && s.type!=='bot' && s.type!=='gamepad') { s.life=0; break; }
-      if (s.type === 'cardinal' || s.type === 'trowel') { s.life = 0; break; }
+      if (s.type === 'paper' || s.type === 'cardinal' || s.type === 'trowel') { s.life = 0; break; }
       if (s.type === 'espresso' || s.type === 'packing') {
         m.events.push({ type:'burst', slot:s.owner, x:s.x, y:s.y, coffee:s.type==='espresso' });
         s.life=0; break;
@@ -235,6 +256,7 @@ function strike(m, from, f, h, dir, scale, shot = null) {
   if (f.vy < 0 && f.ground) f.vy = -f.vy * 0.75;
   f.stun = Math.round(7 + speed * 1.55); f.launched = speed; f.face = -dir;
   if (f.vy > 1) { f.ground = false; f.floor = null; }
+  else if (f.ground) f.vy = 0; // A grazing hit must not lift a grounded fighter past gravity.
   const stop = Math.round(clamp(3 + dmg * 0.55, 3, 13));
   f.hitstop = stop; if (!shot) from.hitstop = stop;
   emit(m, 'hit', f, { ...at, power: speed, dmg, dir });
@@ -360,6 +382,7 @@ function lose(m, f) {
 }
 
 function stepFighter(m, f, inp) {
+  if(f.kind==='jimmy') f.idleTicks=f.state==='free' && f.ground && !inp.x && !inp.y ? (f.idleTicks||0)+1 : 0;
   for (const b of BUTTONS) {
     if (inp[b] && !f.prev[b]) {
       f.buffer[b] = BUFFER;
