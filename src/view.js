@@ -129,8 +129,8 @@ export function createView(canvas) {
   const coffee = picture(sheets.get('actions/espresso'));
   const puff = (x,y,i) => g.drawImage(coffee,i*64,64,64,64,Math.round(x)-32,Math.round(y)-60,64,64);
   const land = landscape({g, W, H, PX, X, Y, rect, disc, picture});
-  function scenery(key = 'quad') {
-    if (key !== 'quad') { land.back(key, cam, ox, oy, actors.some(a=>a.kind==='jimmy')); return; }
+  function scenery(key = 'quad',frame=0) {
+    if (key !== 'quad') { land.back(key, cam, ox, oy, actors.some(a=>a.kind==='jimmy'),frame); return; }
     const bx = Math.round(W / 2 - 240 - cam.x * FAR + ox), by = Math.round(GROUND - FLOOR + cam.y * FAR + oy);
     g.drawImage(back, bx - ORIGIN.x, by - ORIGIN.y);
     for (const [x, y, k] of quad.lights) { const on = (Math.floor(time / 22) + k) % 2; rect(bx + x, by + y, 2, 2, k ? (on ? '#f8d848' : '#b07820') : on ? '#c070f8' : '#6830a8'); if (on) rect(bx + x, by + y, 1, 1, '#f8f0f8'); }
@@ -144,7 +144,7 @@ export function createView(canvas) {
     }
   }
   function stage(m) {
-    scenery(m.arena);
+    scenery(m.arena,m.frame);
     if (m.arena === 'quad') balconies(m.platforms, fx.some(e => e.type === 'bell'));
     else { land.platforms(m); land.terrain(m); }
   }
@@ -158,7 +158,7 @@ export function createView(canvas) {
     if (arena === 'castle') land.water(m);
   }
   function preview(arena) {
-    demo(arena, arena==='dome'?640:arena==='market'?342:arena==='luray'?228:arena === 'massanutten' ? 68 : arena === 'court' ? 80 : 0);
+    demo(arena, arena==='mordor'?350:arena==='dome'?640:arena==='market'?342:arena==='luray'?228:arena === 'massanutten' ? 68 : arena === 'court' ? 80 : 0);
     const c = document.createElement('canvas');
     c.width = 288; c.height = 162; c.getContext('2d').drawImage(canvas,0,0,288,162);
     return c.toDataURL();
@@ -374,7 +374,7 @@ export function createView(canvas) {
         // Preview the same routes as play, with long waits shortened.
         const frame = Math.floor(time * (arena === 'quad' ? 2.5 : 1));
         const cycle = arena === 'quad' ? Math.floor(frame/360)*1220 + 860 + frame%360 :
-          arena === 'castle' ? 600 + frame%480 : arena==='dome'?360+frame%660:frame;
+          arena === 'mordor' ? 150 + frame%330 : arena === 'castle' ? 600 + frame%480 : arena==='dome'?360+frame%660:frame;
         demo(arena,cycle); snowfall(arena);
         tile.getContext('2d').drawImage(canvas,0,0,288,162);
       } else { still(); scenery(arena); snowfall(arena); }

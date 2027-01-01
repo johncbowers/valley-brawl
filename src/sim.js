@@ -4,7 +4,7 @@ import { FIGHTERS, contactBoxes } from './fighters.js';
 export const DT = 1 / 60;
 import { sendTool, stepTool } from './lab.js';
 import { stepPack } from './pack.js';
-import { rockfall, orbitAt, wagon, ARENAS, STAGE, platformsAt, riverAt, FLOOD, PX } from './arenas.js';
+import { grainTrain, rockfall, orbitAt, wagon, ARENAS, STAGE, platformsAt, riverAt, FLOOD, PX } from './arenas.js';
 export { STAGE, platformsAt };
 export const NO_INPUT = Object.freeze({ x: 0, y: 0, jump: false, attack: false, special: false, shield: false });
 const BUTTONS = ['jump', 'attack', 'special', 'shield'];
@@ -310,9 +310,10 @@ function physics(m, f, inp) {
   }
   // Current moves the fighter without adding launch velocity. Leave dashes,
   // rolls and knockback alone. Stop behind downstream bodies and before the lip.
-  if (m.river?.speed && f.ground && !f.floor &&
+  const current = m.belt || m.river;
+  if (current?.speed && f.ground && !f.floor &&
       (f.state === 'free' || f.state === 'shield' || (f.state === 'attack' && !f.move.dash))) {
-    const {direction:d, speed} = m.river;
+    const {direction:d, speed} = current;
     const drift = f.crouch ? 0.24 : f.state === 'shield' ? 0.55 : 1;
     let room = STAGE.half - 0.28 - d * f.x;
     for (const other of m.fighters) {
@@ -442,6 +443,11 @@ function stepFighter(m, f, inp) {
 export function step(m, inputs) {
   m.events = [];
   m.frame++;
+  if (m.arena==='mordor') {
+    m.belt=grainTrain(m.frame);
+    if(m.belt.warning && m.belt.tick%30===0) m.events.push({type:'crossing'});
+    if(m.belt.tick===270) m.events.push({type:'horn'});
+  }
   if (m.river) {
     m.river = riverAt(m.frame);
     const t = m.frame % FLOOD.period;
@@ -469,7 +475,7 @@ export function step(m, inputs) {
     const dx = b.x - a.x;
     if (Math.abs(dx) < 0.6) { const push = 0.02 * (dx < 0 ? -1 : 1); a.x -= push; b.x += push; }
   }
-  if(m.arena==='luray' || m.arena==='market') crossing(m);
+  if(m.belt || m.arena==='luray' || m.arena==='market') crossing(m);
   if(m.arena==='dome' && m.frame%1080===420) m.events.push({type:'chime'});
   resolveHits(m);
   stepShots(m);
@@ -484,18 +490,20 @@ export function step(m, inputs) {
 // Stage contacts never award damage credit to a fighter. Each pass can
 // connect only once per seat, even if a shield is released mid-crossing.
 function crossing(m) {
-  const cave=m.arena==='luray', h=cave?rockfall(m.frame):wagon(m.frame);
-  if(h.tick===(cave?120:210)) m.events.push({type:'warning'});
+  const cave=m.arena==='luray', h=m.belt || (cave?rockfall(m.frame):wagon(m.frame));
+  if(!m.belt && h.tick===(cave?120:210)) m.events.push({type:'warning'});
   if(cave && h.tick===234) m.events.push({type:'slam',x:h.x,y:0});
   if(!(cave?h.falling:h.moving)) return;
   const pass=m.frame-h.tick;
   for(const f of m.fighters) {
     if(f.lastPass===pass || f.hitstop || f.state==='ledge' || Math.abs(f.x)>STAGE.half) continue;
     const y=cave?clamp(f.y+.9,h.tip+.15,h.tip+1.65):.44;
-    if(!touches(f,h.x,y,cave ? .46 : .42)) continue;
+    if(m.belt) {
+      if(!h.birds.some(x=>Math.abs(x)<=STAGE.half+.3 && touches(f,x,.24,.23))) continue;
+    } else if(!touches(f,h.x,y,cave ? .46 : .42)) continue;
     f.lastPass=pass;
     if(f.state==='shield') { emit(m,'block',f,{x:f.x,y:f.y+.7}); continue; }
-    const dir=cave?(f.x<h.x?-1:1):h.dir, dmg=cave?6:4;
+    const dir=cave?(f.x<h.x?-1:1):h.dir, dmg=cave?6:m.belt?3:4;
     setState(f,'stun');
     f.damage=Math.min(999,f.damage+dmg);
     Object.assign(f,{vx:dir*(cave?3:4.8),vy:cave?8:6.8,stun:15,launched:8,ground:false,floor:null});

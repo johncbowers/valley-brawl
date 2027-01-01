@@ -1,5 +1,5 @@
 import { sheets } from './atlas.js';
-import { rockfall, wagon, orbitAt, FLOOD, STAGE, kingSteps, STEPS } from './arenas.js';
+import { grainTrain, rockfall, wagon, orbitAt, FLOOD, STAGE, kingSteps, STEPS } from './arenas.js';
 
 // A small pixel layer at the exact collision coordinates sits in front of
 // the painted landscape. Bake its masonry, planks and snow once per arena.
@@ -136,12 +136,32 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
     if (!images.has(key)) images.set(key,picture(sheets.get('arenas/' + key)));
     return images.get(key);
   };
-  function back(key, cam, ox, oy, empty) {
+  function railYard(x,y,frame) {
+    const a=grainTrain(frame);
+    if(a.warning) {
+      const glow=g.createRadialGradient(x+343,y+94,2,x+343,y+94,51);
+      glow.addColorStop(0,'#ffffb9'); glow.addColorStop(.36,'#ff7a00aa'); glow.addColorStop(1,'#ff361000');
+      g.save(); g.globalCompositeOperation='lighter';
+      g.globalAlpha=.48-.4*Math.cos(a.tick*Math.PI/15);
+      g.fillStyle=glow; g.fillRect(x+290,y+42,106,106);g.restore();
+    }
+    // The switcher noses out of the left bay and backs into the mill.
+    if(a.tick<180 || a.tick>=450) return;
+    const depth=Math.sin(Math.PI*(a.tick-180)/270)**2;
+    const u=x+320-Math.round(30*depth), v=y+236+Math.round(37*depth);
+    const w=14+2*Math.round(22*depth), h=Math.round(w*1.24);
+    g.save(); g.globalAlpha=Math.min(1,(a.tick-180)/23,(450-a.tick)/23);
+    g.drawImage(image('engine'),u-w/2,v-h,w,h);
+    disc(u,v-Math.round(h*.65),Math.max(1,Math.round(w*.055)),light);
+    g.restore();
+  }
+  function back(key, cam, ox, oy, empty, frame=0) {
     // Clamp to available bleed even during a powerful launch.
     const x = Math.max(-64, Math.min(0, Math.round(-32 - cam.x * 0.21 + ox)));
     const art = image(key);
     const y = Math.max(H-art.height, Math.min(0, Math.round((key === 'court' || key === 'king' ? -1 : -17) + cam.y * 0.18 + oy)));
     g.drawImage(art,x,y);
+    if(key==='mordor') railYard(x,y,frame);
     if(key==='king' && empty) g.drawImage(image('plinth'),x+350,y+128);
     r(0,0,W,H, key === 'castle' ? '#b6d5fc42' : key === 'massanutten' ? '#c9b9f028' : '#241a4830');
   }
@@ -222,7 +242,16 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
     }
   }
   function crossings(m) {
-    if(m.arena==='luray') {
+    if(m.arena==='mordor') {
+      const a=grainTrain(m.frame);
+      if(a.moving) a.birds.forEach((x,i)=>{
+        if(Math.abs(x)>STAGE.half+.3) return;
+        g.save(); g.translate(X(x),Y(0)); g.scale(a.dir,1);
+        const pose=(Math.floor(m.frame/5)+i)%4;
+        g.drawImage(image('hens'),pose*32,0,32,25,-16,-25-(pose%2?0:3),32,25);
+        g.restore();
+      });
+    } else if(m.arena==='luray') {
       const a=rockfall(m.frame),x=X(a.x);
       if(a.warning || a.falling) {
         const y=Y(a.tip);
@@ -258,7 +287,14 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
     const steps = m.arena==='king' && kingSteps(t);
     for (const [i,p] of m.platforms.entries()) {
       const x=X(p.x), y=Y(p.y), h=Math.round(p.half*PX);
-      if(m.arena==='market') awning(x,y,h,p,t,i);
+      if(m.arena==='mordor') {
+        for(const u of [x-h+11,x+h-11]) for(let j=y-5;j>-7;j-=7) {
+          r(u-2,j,5,8,ink); r(u-1,j+1,3,6,'#b1765e');
+          r(u,j+2,1,4,ink); r(u-1,j+1,1,3,'#ffd599');
+          r(u,j+5,1,4,'#ceb1a0');
+        }
+        g.drawImage(image('gantry'),x-h-1,y-1,2*h+2,23);
+      } else if(m.arena==='market') awning(x,y,h,p,t,i);
       else if(m.arena==='luray') {
         g.drawImage(image('slab'),x-h-3,y-2,h*2+6,i===2?57:41);
         if(i===2 && t%540>425 && t%12<6) r(x-h,y,h*2,3,'#ff704c');
@@ -327,6 +363,35 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
     }
   }
   function terrain(m) {
+    if(m.arena==='mordor') {
+      const x=X(0)-half,y=Y(0),width=2*half;
+      const a=grainTrain(m.frame);
+      r(x,y,width,148,ink);
+      for(let j=0;j<6;j++) for(let i=0;i<10;i++) {
+        const u=x+53*i,v=y+31+20*j;
+        r(u+1,v,51,18,'#36324c');r(u+1,v,51,2,'#56516b');
+        r(u+2,v+3,2,2,'#817487');r(u+47,v+3,2,2,'#817487');
+      }
+      r(x,y,width,3,light);r(x,y+3,width,2,gold);
+      const offset=a.dir*Math.round((a.moving?a.tick-270:0)*PX*a.speed/60);
+      for(let u=12;u<width;u+=22) {
+        disc(x+u,y+11,5,'#777692');disc(x+u,y+11,3,ink);
+        r(x+(u+offset+width)%width,y+2,3,3,'#9f552c');
+      }
+      g.save();g.beginPath();g.rect(x,y+17,width,12);g.clip();
+      for(let u=-25;u<width+25;u+=26)
+        for(let j=0;j<12;j++) r(x+u-j+offset%26,y+17+j,13,1,j<3?light:gold);
+      g.restore();
+      for(const u of [x+7,x+width-8]) {
+        r(u-6,y-9,13,10,ink);r(u-4,y-8,9,7,a.warning && a.tick%30<15?'#ff3522':gold);
+        r(u-3,y-7,4,3,light);
+      }
+      if(a.warning) for(let i=0;i<3;i++) {
+        const u=X(a.dir*(-4.83+i*.29));
+        for(let j=-8;j<=8;j++) r(u-a.dir*Math.abs(j),y-30+j,5,1,(i+Math.floor(a.tick/8))%3?gold:white);
+      }
+      return;
+    }
     if(!foundations.has(m.arena)) foundations.set(m.arena,foundation(m.arena,2*half));
     const x=X(0)-half, y=Y(0)-1;
     if(m.arena==='luray') {

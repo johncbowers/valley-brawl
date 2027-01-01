@@ -39,4 +39,5 @@ for (const kind of KINDS) if (!FIGHTERS[kind].builtInPortrait) files.push('selec
 
 files.push('actions/cross', 'actions/dyno');
 
+files.push('arenas/hens','arenas/engine','arenas/gantry');
 files.push('arenas/slab','arenas/spike','arenas/cart','arenas/saturn','arenas/plinth');

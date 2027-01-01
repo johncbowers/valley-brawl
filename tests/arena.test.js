@@ -139,6 +139,43 @@ test('Four fighters can ride out two floods without pushing each other off',()=>
   }
 });
 
+test('Every fighter can reach a gantry with one grounded jump before the horn',()=>{
+  for(const kind of KINDS) {
+    const m=createMatch([{kind},pair[1]],{arena:'mordor'}), f=m.fighters[0];
+    Object.assign(f,{ground:true,y:0,floor:null});
+    m.frame=179;
+    step(m,[{...NO_INPUT,jump:true}]);
+    until(m,270);
+    assert.equal(f.floor,m.platforms[0],kind);
+  }
+});
+test('Grain train warns before each reversal, with one hit or block per flock',()=>{
+  for(const start of [0,600]) {
+    const m=trial('mordor'), guard=trial('mordor');
+    m.frame=guard.frame=start+179;
+    const dir=start?-1:1;
+    for(let i=180;i<270;i++) {
+      const events=step(m,[]);
+      assert.equal(events.some(e=>e.type==='crossing'),i%30===0);
+      close(m.fighters[0].x,0);
+    }
+    assert.ok(step(m,[]).some(e=>e.type==='horn'));
+    close(m.fighters[0].x,dir*2.1/60);
+    const f=until(m,start+450);
+    assert.equal(f.damage,3);
+    assert.equal(m.fighters[1].damage,0);
+    assert.equal(m.belt.speed,0);
+    until(guard,start+270);
+    const shield=until(guard,start+370,{shield:true});
+    assert.equal(shield.lastPass,start);
+    assert.equal(until(guard,start+450).damage,0);
+    const edge=trial('mordor',dir*4.79);
+    edge.frame=start+269;
+    until(edge,start+310);
+    close(edge.fighters[0].x,dir*(STAGE.half-.28));
+    assert.ok(edge.fighters[0].ground);
+  }
+});
 function trial(arena,x=0,y=0) {
   const m=createMatch(pair,{arena});
   Object.assign(m.fighters[0],{x,y,ground:y===0,floor:null});

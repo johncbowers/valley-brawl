@@ -52,6 +52,8 @@ export function play(e) {
     case 'block': tone(0.25, 0.12, 700, 420, 'triangle'); noise(0.2, 0.06, 2600); break;
     case 'shatter': noise(.37,.17,3600,'highpass',1,900); tone(.26,.19,1130,350,'triangle'); tone(.23,.15,168,67); break;
     case 'water': noise(0.22, 1.2, 750, 'lowpass', 1.3, 2400); break;
+    case 'crossing': for(const f of [780,1560,2110]) tone(.085,.43,f,f*.997); break;
+    case 'horn': for(const f of [146,185,220]) tone(.07,.78,f,f*.96,'triangle'); break;
     case 'warning': tone(0.2, 0.32, 520, 680, 'triangle'); tone(0.2, 0.32, 520, 680, 'triangle', 0.42); break;
     case 'chime': tone(0.1, 1.7, 220, 216); tone(0.06, 1.1, 550, 549); break;
     case 'bell': for (const f of [330, 660, 990, 1386]) tone(0.16, 1.8, f, f * 0.998); break;

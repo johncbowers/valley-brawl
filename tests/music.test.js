@@ -18,7 +18,7 @@ test('Thomas cue counts eligible matches once each, including CPU and duplicate 
 test('rematches alternate tracks and the first choice suits the arena',()=>{
   for(const arena of Object.keys(ARENAS)){
     const next=createRotation(), first=next(family,arena);
-    assert.equal(first,['quad','massanutten','western'].includes(arena)?'switchback':'afterglow');
+    assert.equal(first,['quad','massanutten','western','mordor'].includes(arena)?'switchback':'afterglow');
     assert.notEqual(next(family,arena),first);
     assert.equal(next(family,arena),first);
   }

@@ -12,6 +12,7 @@ Open **Valley Brawlers.html** directly for offline local play. The first match i
 - **Luray Caverns** — Watch for falling grit and a flashing stripe. A falling stalactite deals 6 damage, then leaves a temporary ledge. When its top flashes red, jump.
 - **JMU Planetarium** — The ringed planet and cyan lights signal lower gravity. Hold Down while descending to fast-fall. Launches and recovery attacks keep their normal gravity.
 - **Farmers Market** — Land on a striped awning to bounce once. Hold Down as you land to stay there. Watch the arrows for a produce wagon worth 4 damage. Jump or shield to avoid it.
+- **Chicken Mordor** — From the Quad, press Up then Right. Three bells and a pulsing eye give you 1.5 seconds to move. The conveyor reverses each pass. Block the flock with your shield or jump onto a hanging platform to avoid 3 damage.
 - **King Hall** is one press of Up from the Quad. Fight on the entrance patio of JMU’s former ISAT/CS building. Two pairs of platforms cycle through a two-bit Gray code. Low steps show 0 and high steps show 1. Gold arrows warn you one second before a pair moves. Ride it, jump to the other pair or tap Down to drop to the patio.
 - Old Town has two stationary porches. Western Slope is a clear lane for duels. Try riding the Massanutten chairlifts or the Court Square pendulum. The Quad bell signals moving balconies. At Kids Castle, the creek alternates direction with each flood. Jump onto the towers or drawbridge for dry footing. Run upstream between surges to regain ground. Holding Down slows the drift more than shielding, and standing attacks slide downstream. Water alone cannot deal damage or carry you over the edge.
 
@@ -88,7 +89,7 @@ Open the second roster page with **E** from John. On a sideways Joy-Con, tap the
 Press a key or click to start the score. The **Music** button on the title and pause screens cycles through on, low and off, preserving effects. The browser remembers that setting where local storage is available. **All sound** on the pause screen mutes both music and effects. Pause also displays the track name and holds the song until you resume.
 
 - [Rivals](audio/rivals.mp3) plays during selection and after the victory cue.
-- [Switchback](audio/switchback.mp3) opens on the Quad, Western Slope and Massanutten. Its synth lead trades phrases with a fast guitar solo.
+- [Switchback](audio/switchback.mp3) opens on the Quad, Western Slope, Massanutten and Chicken Mordor. Its synth lead trades phrases with a fast guitar solo.
 - [Afterglow](audio/afterglow.mp3) opens on Court Square, Old Town, Kids Castle, King Hall, Luray Caverns, JMU Planetarium and Farmers Market. The bass and rhythm guitar set up a funkier solo. The two regular battle tracks alternate on rematches.
 - [Bach BWV 847](audio/bach.mp3) is an ’80s synth-metal arrangement of J. S. Bach’s *Well-Tempered Clavier*, Book I, Prelude No. 2 in C minor. A gentle synth opens the piece, followed by distorted power chords, a brighter lead and a short harpsichord accent. It plays in the first match with Thomas and every third qualifying match afterward in a session. CPU Thomas counts. Multiple Thomases count as one match.
 
@@ -123,7 +124,7 @@ The build produces two identical files. Use `index.html` for the website and `Va
 - `src/lab.js` advances the four colleagues' projectiles. `src/lab-art.js` renders the equipment atlas and effects. The moving room edges use the same contact boxes as combat.
 - `src/pack.js` advances the dogs once per game tick. Each has a separate 24-pose sheet in `art/actions`. The lead dog moves from its current position into the strike during startup. `src/field.js` connects Kellie’s hand to the whip and rope and animates the trowel and dig effects.
 - `src/atlas.js` lists the PNGs embedded by `build.mjs`. The game decodes them before selection. The stage, camera and menus live in `src/quad2d.js`, `src/view.js` and `src/main.js`.
-- [Arena art notes and prompts](art/arenas/prompts.md) cover the nine painted backgrounds. Layouts and collision paths live in `src/arenas.js`, foreground art in `src/landscape.js`, and the selection screen in `src/lobby.js`.
+- [Arena art notes and prompts](art/arenas/prompts.md) cover the ten painted backgrounds. Layouts and collision paths live in `src/arenas.js`, foreground art in `src/landscape.js`, and the selection screen in `src/lobby.js`.
 - Press Start 2P uses the SIL Open Font License 1.1. The license is included in the game file.
 
 ### King Hall challenge

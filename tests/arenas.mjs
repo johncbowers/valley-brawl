@@ -79,6 +79,7 @@ try {
     };
     await advance(1); await shot('stage-'+k);
     await advance(105); await shot('motion-'+k);
+    if(k==='mordor'){await advance(210);await shot('signal');await advance(350);await shot('flock');}
     if(k==="market"){await advance(342);await shot("cart");}
     if(k==="dome"){await advance(640);await shot("orbit");}
     if(k==="luray"){await advance(220);await shot("drop");await advance(270);await shot("rock");}
@@ -114,8 +115,8 @@ try {
   await pad([9]); await state('menu'); await pad(); await tap(15); assert.equal(await name(1),'Chris');
   await pad([],[-1,0]); await waitFrame(); await pad(); assert.equal(await name(1),'Thomas');
   await tap(4); await tap(13); await tap(12); await tap(0);
-  assert.equal(await page.textContent('#locationName'),'King Hall');
-  await tap(4); await tap(13); await tap(14); await tap(0);
+  assert.equal(await page.textContent('#locationName'),'Chicken Mordor');
+  await tap(4); await tap(13); await tap(15); await tap(0);
   assert.equal(await page.textContent('#locationName'),'Western Slope');
   await page.click('#how'); await pad([0,2,9],[1,0]); await shot('diagnostic');
   assert.match(await page.textContent('#padstatus'),/standard.*Right attack jump pause/);

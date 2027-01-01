@@ -11,6 +11,7 @@ export const ARENAS = {
   dome: { name:'JMU Planetarium', type:'Low gravity', tip:'When the planet rises, jumps float. Hold Down to fall faster.', climate:'stars' },
   market: { name:'Farmers Market', type:'Produce run', tip:'Bounce over carts. Hold Down to land on the awning.', climate:'summer' },
   king: { name: 'King Hall', type: 'Bit shift', tip: 'Gold arrows show which steps will rise or fall next.', startOnCenter: true },
+  mordor: { name:'Chicken Mordor', type:'Grain train', tip:'Watch the eye. Jump to the gantries or shield the flock.', climate:'sunset' },
 };
 
 export const PX = 52; // native sprite pixels per metre
@@ -67,6 +68,15 @@ export function wagon(frame) {
     x:dir*((tick-288)/108*13.6-6.8)};
 }
 
+// The train, belt and birds all follow the same 10-second crossing.
+export function grainTrain(frame) {
+  const tick=frame%600, dir=Math.floor(frame/600)%2 ? -1 : 1;
+  const moving=tick>=270 && tick<450;
+  const x=dir*((tick-270)*.08-5.5);
+  return {tick,dir,warning:tick>=180 && tick<270,moving,
+    speed:moving?2.1:0, direction:dir, birds:[x,x-dir*.73,x-dir*1.52]};
+}
+
 export function platformsAt(frame, arena = 'quad') {
   switch (arena) {
     case 'luray': {
@@ -76,6 +86,7 @@ export function platformsAt(frame, arena = 'quad') {
       return ledges;
     }
     case 'dome': return [deck(-3,1.45,1),deck(3,1.45,1),deck(0,2.58,.86)];
+    case 'mordor': return [deck(-3.05,1.96,1.12),deck(3.05,1.96,1.12)];
     case 'market': return [deck(-3.15,1.55,1.24),deck(3.15,1.55,1.24)];
     case 'king': {
       const { heights: [outer, inner] } = kingSteps(frame);

@@ -46,3 +46,7 @@ Original OpenAI image generation for Valley Brawlers. These are imaginative inte
 - JMU Planetarium — cobalt star dome, constellation lines, violet Milky Way and a central projector above rows of auditorium seats.
 - Harrisonburg Farmers Market — summer morning, mountain skyline, open-sided timber pavilion with bunting and fruit stalls.
 - Transparent props — red produce wagon, tapering stalactite, flat limestone shelf with turquoise crystals and a coral banded gas giant with cyan rings. Each occupies a separate sprite. Stage code adds the warnings, supporting scenery, lights and motion.
+
+## Chicken Mordor — 2026-12-31
+
+Original OpenAI image generation based on the supplied Harrisonburg tower reference. A single concrete grain elevator against a fiery Shenandoah sunset, two rail lines entering the loading bays and a fictional neon rooster with a blazing eye. Exported at 640 × 360. Separate generated props include a head-on locomotive, four running hen poses and a hazard-striped steel gantry. The game animates the crossing, signal, chains and conveyor.
