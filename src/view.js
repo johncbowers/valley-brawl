@@ -3,7 +3,7 @@ import { solidFrame, shatter } from './icosahedron.js';
 import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawRider, drawDyno, drawCap, drawSloth, selectArt, FRAME } from './sprites.js';
 import { paintQuad, paintBalcony, FLOOR, ORIGIN } from './quad2d.js';
 import { Sheet, hex } from './pixels.js';
-import { STAGE, platformsAt, riverAt, PX } from './arenas.js';
+import { ARENAS, STAGE, platformsAt, riverAt, PX } from './arenas.js';
 import { tagColor } from './seats.js';
 import { sheets } from './atlas.js';
 import { labArt } from './lab-art.js';
@@ -154,15 +154,16 @@ export function createView(canvas) {
     still();
     const m = { arena, frame, platforms: platformsAt(frame, arena), river: riverAt(frame) };
     stage(m);
+    land.crossings(m);
     if (arena === 'castle') land.water(m);
   }
   function preview(arena) {
-    demo(arena, arena === 'massanutten' ? 68 : arena === 'court' ? 80 : 0);
+    demo(arena, arena==='dome'?640:arena==='market'?342:arena==='luray'?228:arena === 'massanutten' ? 68 : arena === 'court' ? 80 : 0);
     const c = document.createElement('canvas');
     c.width = 288; c.height = 162; c.getContext('2d').drawImage(canvas,0,0,288,162);
     return c.toDataURL();
   }
-  const snowfall = () => { for (const f of flakes) { const y = (f.y + time * f.v + cam.y) % H, x = (f.x + Math.sin((time + f.x * 9) / 70) * 5 - cam.x * 0.8 + W * 4) % W; rect(x, (y + H) % H, 1, 1, f.v > 0.6 ? '#f8f8f8' : '#a8b8e0'); } };
+  const snowfall = arena => { if(ARENAS[arena]?.climate) return; for (const f of flakes) { const y = (f.y + time * f.v + cam.y) % H, x = (f.x + Math.sin((time + f.x * 9) / 70) * 5 - cam.x * 0.8 + W * 4) % W; rect(x, (y + H) % H, 1, 1, f.v > 0.6 ? '#f8f8f8' : '#a8b8e0'); } };
 
   // --- Effects: flat colours, few frames ---
   const add = (type, x, y, life, extra = {}) => fx.push({ type, x, y, t: 0, life, ...extra });
@@ -348,7 +349,7 @@ export function createView(canvas) {
     match(m, dt) {
       const ticks = dt * 60; time += ticks; aim(m, ticks); stage(m);
       const order = m.fighters.map((f, i) => [f, i]).sort((a, b) => (a[0].state === 'attack') - (b[0].state === 'attack')); for (const [f, i] of order) drawActor(actors[i], f, m);
-      drawShots(m); if (m.river) land.water(m); effects(ticks); snowfall(); markers(m); warm(3);
+      land.crossings(m); drawShots(m); if (m.river) land.water(m); effects(ticks); snowfall(m.arena); markers(m); warm(3);
     },
     menu(dt, arena, tile) {
       time += dt * 60;
@@ -356,13 +357,13 @@ export function createView(canvas) {
         // Preview the same routes as play, with long waits shortened.
         const frame = Math.floor(time * (arena === 'quad' ? 2.5 : 1));
         const cycle = arena === 'quad' ? Math.floor(frame/360)*1220 + 860 + frame%360 :
-          arena === 'castle' ? 600 + frame%480 : frame;
-        demo(arena,cycle); snowfall();
+          arena === 'castle' ? 600 + frame%480 : arena==='dome'?360+frame%660:frame;
+        demo(arena,cycle); snowfall(arena);
         tile.getContext('2d').drawImage(canvas,0,0,288,162);
-      } else { still(); scenery(arena); snowfall(); }
+      } else { still(); scenery(arena); snowfall(arena); }
       warm(6);
     },
-    win(m, dt) { time += dt * 60; still(); scenery(m.arena); const a = actors[m.winner]; if (a) big(a, 130, H - 14, false); snowfall(); },
+    win(m, dt) { time += dt * 60; still(); scenery(m.arena); const a = actors[m.winner]; if (a) big(a, 130, H - 14, false); snowfall(m.arena); },
     redraw() {},
   };
 }

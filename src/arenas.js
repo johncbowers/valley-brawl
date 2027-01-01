@@ -7,6 +7,9 @@ export const ARENAS = {
   oldtown: { name: 'Old Town', type: 'Porches', tip: 'Two fixed porch roofs. A good place to learn.' },
   court: { name: 'Court Square', type: 'Pendulum', tip: 'Ride the swinging clock across the square.' },
   castle: { name: 'Kids Castle', type: 'Blacks Run', tip: 'Flood! Jump to safety or run upstream.' },
+  luray: { name:'Luray Caverns', type:'Rockfall', tip:'Dodge the falling stone, then climb the ledge it leaves.', climate:'cave' },
+  dome: { name:'JMU Planetarium', type:'Low gravity', tip:'When the planet rises, jumps float. Hold Down to fall faster.', climate:'stars' },
+  market: { name:'Farmers Market', type:'Produce run', tip:'Bounce over carts. Hold Down to land on the awning.', climate:'summer' },
   king: { name: 'King Hall', type: 'Bit shift', tip: 'Gold arrows show which steps will rise or fall next.', startOnCenter: true },
 };
 
@@ -47,8 +50,33 @@ export function kingSteps(frame) {
   return { heights, moving, direction, lit: tick >= hold - warn };
 }
 
+// Timelines are shared by collision, live art and the arena picker.
+export function rockfall(frame) {
+  const tick=frame%540, x=[0,-1.15,1.15][Math.floor(frame/540)%3];
+  return {tick,x,warning:tick>=120 && tick<210, falling:tick>=210 && tick<234,
+    tip:4.3*(1-Math.min(1,Math.max(0,(tick-210)/23))**2),
+    ledge:tick>=234 && tick<480};
+}
+export function orbitAt(frame) {
+  const t=frame%1080;
+  return ease(Math.max(0,Math.min(1,(t-420)/90,(960-t)/90)));
+}
+export function wagon(frame) {
+  const tick=frame%480, dir=Math.floor(frame/480)%2 ? -1 : 1;
+  return {tick,dir,warning:tick>=210 && tick<288, moving:tick>=288 && tick<396,
+    x:dir*((tick-288)/108*13.6-6.8)};
+}
+
 export function platformsAt(frame, arena = 'quad') {
   switch (arena) {
+    case 'luray': {
+      const rock=rockfall(frame);
+      const ledges=[deck(-3.4,1.85,.93),deck(3.4,1.85,.93)];
+      if(rock.ledge) ledges.push(deck(rock.x,1.03,1.12));
+      return ledges;
+    }
+    case 'dome': return [deck(-3,1.45,1),deck(3,1.45,1),deck(0,2.58,.86)];
+    case 'market': return [deck(-3.15,1.55,1.24),deck(3.15,1.55,1.24)];
     case 'king': {
       const { heights: [outer, inner] } = kingSteps(frame);
       return [deck(-3.67, outer, 0.9), deck(3.67, outer, 0.9),

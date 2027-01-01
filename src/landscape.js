@@ -1,5 +1,5 @@
 import { sheets } from './atlas.js';
-import { FLOOD, STAGE, kingSteps, STEPS } from './arenas.js';
+import { rockfall, wagon, orbitAt, FLOOD, STAGE, kingSteps, STEPS } from './arenas.js';
 
 // A small pixel layer at the exact collision coordinates sits in front of
 // the painted landscape. Bake its masonry, planks and snow once per arena.
@@ -14,6 +14,25 @@ function foundation(arena, width) {
   let n = 119;
   const rand = max => ((n = (1664525*n + 1013904223) >>> 0) / 4294967296 * max) | 0;
   r(0, 4, width, 144, ink);
+  if (['market','dome','luray'].includes(arena)) {
+    const space=arena==='dome', cave=arena==='luray';
+    const colors=space?['#241941','#463166','#7467ad','#5effff']:
+      cave?['#3a2142','#693258','#a25242','#ffe287']:['#54283b','#934036','#c46a3a','#ffe097'];
+    const [deep,mid,hi,edge]=colors;
+    for(let j=0;j<8;j++) for(let x=-j%2*26;x<width;x+=55) {
+      const y=8+18*j;
+      r(x+1,y,53,16,deep);r(x+2,y,51,12,mid);r(x+1,y,52,2,hi);
+      for(let q=0;q<5;q++) r(x+4+rand(33),y+3+rand(10),rand(13),2,deep);
+    }
+    for(let x=4;x<width-5;x+=43) {
+      r(x,10,10,138,ink); r(x+2,10,6,138,deep); r(x+2,12,2,132,hi);
+      r(x+2,15,5,4,edge);
+      if(space) r(x+17,15,20,2,edge);
+    }
+    r(0,0,width,10,ink);r(1,1,width-2,6,hi);r(1,1,width-2,3,edge);
+    r(3,1,width-6,1,white);
+    return c;
+  }
   if (arena === 'king') {
     // Limestone cap, brick piers and recessed purple panels along the terrace.
     r(2,9,width-4,139,'#393051');
@@ -172,12 +191,81 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
       r(x-2,y+5,5,7,lit); r(x-1,y+6,3,5,'#271c44');
     }
   }
+
+  function projection(t) {
+    const a=orbitAt(t);
+    if(!a) return;
+    g.save();
+    g.globalAlpha=a;
+    r(0,0,W,H,'#06072fbd');
+    for(let j=0;j<90;j++) {
+      const x=(j*167+Math.floor(t*(1+j%3)*.14))%W, y=j*53%H;
+      r(x,y,1+(j%3===0),1,ice);
+    }
+    g.drawImage(image('saturn'),Math.round(164+40*Math.cos(t/124)),Math.round(2+100*(1-a)));
+    g.restore();
+  }
+  function awning(x,y,h,p,t,i) {
+    const dt=t-p.spring;
+    const sag=dt<14?Math.round(Math.sin(dt/14*Math.PI)*7):0;
+    for(const q of [x-h+6,x+h-10]) {
+      r(q-1,y,6,Y(0)-y,ink);r(q,y,3,Y(0)-y,'#d98f47');r(q,y,1,Y(0)-y,light);
+    }
+    const color=i?'#098375':'#cf2544', shadow=i?'#08505a':'#842041';
+    for(let j=0;j<10;j++) {
+      const u=x-h+j*13,v=y+Math.round(sag*Math.sin(j*.35));
+      r(u,v,14,21,ink);r(u+1,v+1,13,15,j%2?'#fff4ce':color);
+      r(u+1,v+13,13,6,j%2?'#deac7c':shadow);
+      r(u+3,v+18,9,4,ink);r(u+3,v+17,9,3,j%2?'#fff4ce':color);
+      r(u+1,v+1,13,2,white);
+    }
+  }
+  function crossings(m) {
+    if(m.arena==='luray') {
+      const a=rockfall(m.frame),x=X(a.x);
+      if(a.warning || a.falling) {
+        const y=Y(a.tip);
+        r(x-26,y,52,Y(0)-y,'#ff903932');
+        r(x-26,Y(0)-5,52,4,m.frame%16<8?'#ff5738':light);
+        if(a.warning) {
+          const v=Y(.53)+Math.round(3*Math.sin(m.frame*.2));
+          for(let j=-10;j<=10;j++) {
+            r(x+j,v-Math.abs(j),1,7,ink);
+            r(x+j,v-Math.abs(j)+1,1,4,'#ffcd43');
+          }
+          g.save(); g.shadowColor='#fff1ab'; g.shadowBlur=10;
+        }
+        g.drawImage(image('spike'),x-45+(a.warning?Math.round(3*Math.sin(m.frame)):0),y-105);
+        if(a.warning) g.restore();
+        if(a.warning) for(let j=0;j<7;j++) r(x-20+j*6,y+(j*43+m.frame*3)%182,3,4,gold);
+      }
+    } else if(m.arena==='market') {
+      const a=wagon(m.frame);
+      if(a.warning) for(let i=0;i<3;i++){
+        const u=X(a.dir*(-4.94+i*.28)),v=Y(.62);
+        for(let j=-9;j<=9;j++) r(u-a.dir*Math.abs(j),v+j,5,1,(i+Math.floor(m.frame/8))%3?'#ff4e25':light);
+      }
+      if(a.moving) {
+        g.save(); g.translate(X(a.x),Y(0)); g.scale(a.dir,1);
+        g.drawImage(image('cart'),-34,-56+(m.frame%6<3?0:1)); g.restore();
+      }
+    }
+  }
   function platforms(m) {
+    if(m.arena==='dome') projection(m.frame);
     const t = m.frame, base = Y(0);
     const steps = m.arena==='king' && kingSteps(t);
     for (const [i,p] of m.platforms.entries()) {
       const x=X(p.x), y=Y(p.y), h=Math.round(p.half*PX);
-      if (steps) {
+      if(m.arena==='market') awning(x,y,h,p,t,i);
+      else if(m.arena==='luray') {
+        g.drawImage(image('slab'),x-h-3,y-2,h*2+6,i===2?57:41);
+        if(i===2 && t%540>425 && t%12<6) r(x-h,y,h*2,3,'#ff704c');
+      } else if(m.arena==='dome') {
+        deck(x,y,h,'#67529d','#3e2463');
+        r(x-h+3,y,h*2-6,3,orbitAt(t)>.1?'#5affff':'#ffaf48');
+        for(let j=-h+8;j<h;j+=16) r(x+j,y+8,7,2,ice);
+      } else if (steps) {
         const arrow = steps.lit && steps.moving === (i >> 1) ? steps.direction : 0;
         circuitStep(x,y,h,p.y===STEPS.high,arrow,t);
       } else if (m.arena==='massanutten') {
@@ -240,7 +328,39 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
   function terrain(m) {
     if(!foundations.has(m.arena)) foundations.set(m.arena,foundation(m.arena,2*half));
     const x=X(0)-half, y=Y(0)-1;
+    if(m.arena==='luray') {
+      for(let i=0;i<5;i++) {
+        const u=x+i*106;
+        g.drawImage(image('slab'),u,y-2,106,60+i%2*12);
+      }
+      r(x,y,2*half,2,light);
+      r(x,y+3,2*half,2,'#eb9748');
+      return;
+    }
     g.drawImage(foundations.get(m.arena),x,y);
+    if(m.arena==='dome') {
+      const power=orbitAt(m.frame);
+      r(x+1,y+8,2*half-2,40,ink);
+      for(let i=0;i<32;i++){
+        const u=x+10+i*16;
+        const v=5+Math.round((3+power*8)*(1+Math.sin(i*.7-m.frame*.08)));
+        r(u,y+12,11,v,'#413072');
+        r(u,y+10,11,3,power>.3?'#59e6ff':'#ffb954');
+        r(u,y+10+v,11,1,'#947bff');
+      }
+    }
+    if(m.arena==='market') {
+      for(let i=0;i<10;i++){
+        const u=x+5+i*52;
+        r(u,y+10,47,26,ink);
+        for(let j=0;j<5;j++){
+          const a=u+5+9*j,b=y+18+(i+j)%3;
+          disc(a,b,5,['#ef4229','#ffbb34','#94cf2b'][i%3]);
+          r(a-2,b-2,2,2,light); r(a,b-6,4,2,'#69ad41');
+        }
+        r(u,y+22,47,6,'#bd6634');r(u,y+22,47,2,'#ffb958');
+      }
+    }
     if (m.arena==='oldtown' || m.arena==='court') garland(x+5,y+9,2*half-11,m.frame);
     if (m.arena==='castle') {
       for(const q of [x+4,x+2*half-13]) {
@@ -274,5 +394,5 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
       if(crest>3) r(x+d*(crest*2+5),y-crest-3,2,2,white);
     }
   }
-  return { image, back, platforms, terrain, water };
+  return { image, back, platforms, terrain, water, crossings };
 }

@@ -4,7 +4,7 @@ import { FIGHTERS, contactBoxes } from './fighters.js';
 export const DT = 1 / 60;
 import { sendTool, stepTool } from './lab.js';
 import { stepPack } from './pack.js';
-import { ARENAS, STAGE, platformsAt, riverAt, FLOOD, PX } from './arenas.js';
+import { rockfall, orbitAt, wagon, ARENAS, STAGE, platformsAt, riverAt, FLOOD, PX } from './arenas.js';
 export { STAGE, platformsAt };
 export const NO_INPUT = Object.freeze({ x: 0, y: 0, jump: false, attack: false, special: false, shield: false });
 const BUTTONS = ['jump', 'attack', 'special', 'shield'];
@@ -281,7 +281,9 @@ function physics(m, f, inp) {
 
   if (!f.ground) {
     const fast = f.state === 'free' && inp.y < -0.6 && f.vy < 0 ? 1.45 : 1;
-    const g = f.state === 'stun' ? 23 : s.gravity;
+    const float = m.arena==='dome' && fast===1 && f.state!=='stun' && !f.move?.rise && !f.move?.drop
+      ? orbitAt(m.frame)*clamp((6-f.y)/2,0,1) : 0;
+    const g = f.state === 'stun' ? 23 : s.gravity*(1-.4*float);
     f.vy = Math.max(f.vy - g * DT, f.state === 'attack' && f.move.drop ? -19 : -s.fall * fast);
   }
   // Current moves the fighter without adding launch velocity. Leave dashes,
@@ -311,7 +313,7 @@ function physics(m, f, inp) {
   } else if (f.vy <= 0) {
     if (wasY >= -0.01 && f.y <= 0 && Math.abs(f.x) <= STAGE.half) land(m, f, null, 0);
     else if (!f.dropping) for (const p of m.platforms) {
-      if (wasY >= p.wasY - 0.01 && f.y <= p.y && Math.abs(f.x - p.x) <= p.half) { land(m, f, p, p.y); break; }
+      if (wasY >= p.wasY - 0.01 && f.y <= p.y && Math.abs(f.x - p.x) <= p.half) { land(m, f, p, p.y, inp); break; }
     }
   }
   if (f.dropping) f.dropping--;
@@ -331,12 +333,19 @@ function physics(m, f, inp) {
   }
 }
 
-function land(m, f, platform, y) {
+function land(m, f, platform, y, inp) {
   const speed = -f.vy;
   f.y = y; f.jumps = 1; f.spun = false;
   if (f.state === 'stun' && f.stun > 6 && speed > 9) { f.vy = speed * 0.45; f.vx *= 0.8; emit(m, 'land', f, { speed }); return; }
   f.ground = true; f.floor = platform; f.vy = 0;
   emit(m, 'land', f, { speed });
+  if(m.arena==='market' && platform && inp.y>-.5 && f.state==='free' && !f.rebounded) {
+    platform.spring=m.frame;
+    f.rebounded=true;
+    jump(m,f,.88);
+    return;
+  }
+  f.rebounded=false;
   if (f.state === 'helpless' || (f.state === 'attack' && !f.move.drop && !f.move.dash && !f.move.shoot && !f.move.counter)) setState(f, 'landing');
   if (f.state === 'dodge') setState(f, 'landing');
 }
@@ -344,7 +353,7 @@ function land(m, f, platform, y) {
 function lose(m, f) {
   const killer = m.fighters.find(o => o.slot === f.lastHit);
   if (killer) killer.kos++;
-  f.falls++; f.stocks--;
+  f.falls++; f.stocks--; f.rebounded=false;
   emit(m, 'ko', f, { x: clamp(f.x, -STAGE.blast.x, STAGE.blast.x), y: clamp(f.y, STAGE.blast.bottom, STAGE.blast.top) });
   setState(f, 'gone');
   Object.assign(f, { damage: 0, vx: 0, vy: 0, stun: 0, hitstop: 0, lastHit: null, shield: 100, ground: false, floor: null, spun: false, jumps: 1 });
@@ -418,7 +427,14 @@ export function step(m, inputs) {
   }
   if (m.arena === 'court' && m.frame % 425 === 0) m.events.push({ type: 'chime' });
   if (m.arena === 'quad' && m.frame % (STAGE.hold + STAGE.travel) === STAGE.hold - STAGE.warn) m.events.push({ type: 'bell' });
-  platformsAt(m.frame, m.arena).forEach((now, i) => {
+  const layout=platformsAt(m.frame, m.arena);
+  // Only the last, temporary cave ledge changes membership.
+  if(layout.length<m.platforms.length) {
+    const expired=m.platforms.pop();
+    for(const f of m.fighters) if(f.floor===expired) { f.ground=false; f.floor=null; }
+  }
+  layout.forEach((now, i) => {
+    if(!m.platforms[i]) m.platforms.push({...now});
     const p = m.platforms[i]; p.wasX = p.x; p.wasY = p.y; p.x = now.x; p.y = now.y;
     for (const f of m.fighters) if (f.ground && f.floor === p) { f.x += p.x - p.wasX; f.y = p.y; }
   });
@@ -430,6 +446,8 @@ export function step(m, inputs) {
     const dx = b.x - a.x;
     if (Math.abs(dx) < 0.6) { const push = 0.02 * (dx < 0 ? -1 : 1); a.x -= push; b.x += push; }
   }
+  if(m.arena==='luray' || m.arena==='market') crossing(m);
+  if(m.arena==='dome' && m.frame%1080===420) m.events.push({type:'chime'});
   resolveHits(m);
   stepShots(m);
   for (const f of m.fighters) if (f.kind === 'kris') stepPack(f, m.fighters, PX);
@@ -438,4 +456,26 @@ export function step(m, inputs) {
     if (left.length <= 1) { m.over = true; m.winner = left[0] ? left[0].slot : null; m.events.push({ type: 'over' }); }
   }
   return m.events;
+}
+
+// Stage contacts never award damage credit to a fighter. Each pass can
+// connect only once per seat, even if a shield is released mid-crossing.
+function crossing(m) {
+  const cave=m.arena==='luray', h=cave?rockfall(m.frame):wagon(m.frame);
+  if(h.tick===(cave?120:210)) m.events.push({type:'warning'});
+  if(cave && h.tick===234) m.events.push({type:'slam',x:h.x,y:0});
+  if(!(cave?h.falling:h.moving)) return;
+  const pass=m.frame-h.tick;
+  for(const f of m.fighters) {
+    if(f.lastPass===pass || f.hitstop || f.state==='ledge' || Math.abs(f.x)>STAGE.half) continue;
+    const y=cave?clamp(f.y+.9,h.tip+.15,h.tip+1.65):.44;
+    if(!touches(f,h.x,y,cave ? .46 : .42)) continue;
+    f.lastPass=pass;
+    if(f.state==='shield') { emit(m,'block',f,{x:f.x,y:f.y+.7}); continue; }
+    const dir=cave?(f.x<h.x?-1:1):h.dir, dmg=cave?6:4;
+    setState(f,'stun');
+    f.damage=Math.min(999,f.damage+dmg);
+    Object.assign(f,{vx:dir*(cave?3:4.8),vy:cave?8:6.8,stun:15,launched:8,ground:false,floor:null});
+    emit(m,'hit',f,{power:8,dir,dmg,x:f.x,y:f.y+.65});
+  }
 }

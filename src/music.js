@@ -8,7 +8,7 @@ export function createRotation() {
   return (picks, arena) => {
     if (picks.some(p => p.kind === 'thomas') && thomasMatches++ % 3 === 0)
       return last = 'bach';
-    const city = ['court', 'oldtown', 'castle', 'king'].includes(arena);
+    const city = ['court', 'oldtown', 'castle', 'king', 'market', 'dome', 'luray'].includes(arena);
     let next = city ? 'afterglow' : 'switchback';
     if (last === next) next = city ? 'switchback' : 'afterglow';
     return last = next;

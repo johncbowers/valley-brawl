@@ -79,6 +79,9 @@ try {
     };
     await advance(1); await shot('stage-'+k);
     await advance(105); await shot('motion-'+k);
+    if(k==="market"){await advance(342);await shot("cart");}
+    if(k==="dome"){await advance(640);await shot("orbit");}
+    if(k==="luray"){await advance(220);await shot("drop");await advance(270);await shot("rock");}
     if(k==='king'){
       const beat=STEPS.hold+STEPS.travel;
       await advance(STEPS.hold-28); await shot('king-up');

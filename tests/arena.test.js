@@ -138,3 +138,61 @@ test('Four fighters can ride out two floods without pushing each other off',()=>
     assert.ok(m.fighters.every(f=>f.ground && !f.floor && !f.damage && f.stocks===3));
   }
 });
+
+function trial(arena,x=0,y=0) {
+  const m=createMatch(pair,{arena});
+  Object.assign(m.fighters[0],{x,y,ground:y===0,floor:null});
+  return m;
+}
+function until(m,end,buttons={}) {
+  while(m.frame<end) step(m,[{...NO_INPUT,...buttons}]);
+  return m.fighters[0];
+}
+test('Cave warns, hits once, forms a usable ledge and releases its rider',()=>{
+  const m=trial('luray');
+  until(m,119);
+  assert.ok(step(m,[]).some(e=>e.type==='warning'));
+  const f=until(m,239);
+  assert.equal(f.damage,6);
+  assert.equal(m.platforms.length,3);
+  const rider=trial('luray',0,1.1);
+  rider.frame=250;
+  const a=until(rider,479);
+  assert.equal(a.floor,rider.platforms[2]);
+  until(rider,480);
+  assert.equal(a.floor,null);
+  assert.ok(!a.ground);
+  until(rider,510);
+  assert.ok(a.ground && !a.damage);
+});
+test('Cart crosses once each way and a shield stops it',()=>{
+  for(const start of [0,480]){
+    const m=trial('market'), guard=trial('market');
+    m.frame=guard.frame=start;
+    const f=until(m,start+348);
+    assert.equal(f.damage,4);
+    assert.equal(Math.sign(f.vx),start?-1:1);
+    assert.equal(until(m,start+400).damage,4);
+    guard.frame+=310;
+    assert.equal(until(guard,start+370,{shield:true}).damage,0);
+  }
+});
+test('Awnings spring once, or absorb a landing with Down',()=>{
+  for(const down of [false,true]) {
+    const m=trial('market',-3,1.6);
+    const f=until(m,6,{y:down?-1:0});
+    assert.equal(f.ground,down);
+    if(!down) assert.ok(f.vy>0);
+    until(m,66);
+    assert.equal(f.floor,m.platforms[0]);
+  }
+});
+test('Projection extends a jump only during the low-gravity phase',()=>{
+  const jumpHeight=frame=>{
+    const m=trial('dome',1.5);
+    m.frame=frame;
+    return until(m,frame+26,{jump:true}).y;
+  };
+  assert.ok(jumpHeight(540)>jumpHeight(0)+.8);
+  close(jumpHeight(0),jumpHeight(1000));
+});

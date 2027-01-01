@@ -38,3 +38,5 @@ files.push('actions/faculty', 'actions/caps', 'actions/sloth', 'actions/espresso
 for (const kind of KINDS) if (!FIGHTERS[kind].builtInPortrait) files.push('select/' + kind);
 
 files.push('actions/cross', 'actions/dyno');
+
+files.push('arenas/slab','arenas/spike','arenas/cart','arenas/saturn');
