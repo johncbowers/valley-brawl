@@ -19,6 +19,10 @@ Try **Side + Special** for Thomas's returning cap, Chris's Detroit Coney Rush or
 Tap **G** with the stick centered for **Icosa Toss**. The spinning solid shatters on impact. Hold left or right and press **G** for **Cyclocross Charge**. Hold up and press **G** for **Platonic Ascension** to rise through opponents or recover from below a ledge.
 
 
+### Thomas
+
+Hold **W** and press **G** for **The Dyno**. Thomas chalks up, leaps and catches a glowing climbing hold. Steer toward the stage during the pull-up. The hold disappears as he releases.
+
 ### Phil, The Geometer
 
 From John, press S and then A to select Phil. His dark red FSU cap and orange-laced approach shoes stay on through the whole move set.

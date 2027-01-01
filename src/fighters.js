@@ -28,7 +28,7 @@ export const FIGHTERS = {
     guard: 'Brooklyn', builtInPortrait: true, accent: '#6888f0',
     tip: 'Toss the cap, then move to steer its return through a rival.',
     name: 'Thomas', title: 'All Black Everything', weight: 100, run: 7.5, air: 6.4, jump: 12.2, gravity: 31, fall: 15,
-    specials: ['Power Chord', 'Flung Cap', 'Hill Climb', 'Over the Wayfarers'],
+    specials: ['Power Chord', 'Flung Cap', 'The Dyno', 'Over the Wayfarers'],
     moves: {
       jab: hit(3, 3, 8, 3, 60, 4, 2.2, [[0.72, 1.2, 0.36]]),
       side: hit(11, 4, 18, 13, 36, 7, 9, [[1.05, 1.15, 0.48]], { charge: true, lunge: 4 }),
@@ -40,7 +40,7 @@ export const FIGHTERS = {
       dair: hit(11, 6, 16, 10, -74, 6, 6.6, [[0.15, -0.1, 0.48]]),
       nspecial: hit(18, 1, 24, 0, 0, 0, 0, [], { shoot: 'chord', limit: 1 }),
       sspecial: hit(12, 1, 15, 0, 0, 0, 0, [], { shoot: 'cap', limit: 1 }),
-      uspecial: hit(5, 20, 6, 2, 82, 4, 1, [[0.1, 1.0, 0.9]], { rise: 15.6, multi: 5, prop: 'wheel', helpless: true }),
+      uspecial: hit(5, 20, 6, 2, 82, 4, 1, [[0.1, 1.0, 0.9]], { rise: 15.6, multi: 5, prop: 'dyno', helpless: true }),
       dspecial: hit(5, 26, 22, 0, 0, 0, 0, [], { counter: true }),
       riposte: hit(3, 5, 20, 9, 42, 8, 7.5, [[0.8, 1.1, 0.75]]),
     },

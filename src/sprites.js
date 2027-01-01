@@ -4,7 +4,7 @@ import { JOHN_SELECT, THOMAS_SELECT } from './art.js';
 import { sheets, guardKey, actionKey } from './atlas.js';
 
 export const FRAME = { w: 176, h: 168, x: 88, y: 144 };
-const INK = hex('#100808');
+
 
 function drawGuard(kind, dir, sink = 0) {
   const s = new Sheet(FRAME.w, FRAME.h);
@@ -86,6 +86,7 @@ export function poseFor(f, time) {
       const left=v.active+v.recovery-t;
       if(left<6) return a.w[Math.floor(left/2)];
     }
+    if (v.prop === 'dyno' && t>v.active+4) return loop('fall',0);
     if (v.prop === 'whip' && t > -4 && t <= 0) return a.h[0];
     if (t <= 0) return pick(a.w, f.t / v.startup);
     if (f.kind === 'kris' && v.dash && t > 3 && t <= v.active) return loop('run', (t - 1) * 5 / 3);
@@ -96,6 +97,7 @@ export function poseFor(f, time) {
   if (f.state === 'stun') return !f.ground && f.launched > 9 ? loop('tumble') : loop('hurt');
   if (f.state === 'roll') { const list = LOOPS.roll[1], n = Math.floor(Math.min(1, f.t / 20) * 8) % 8; return list[f.roll === f.face ? n : (8 - n) % 8]; }
   if (f.state === 'landing') return loop('crouch');
+  if (f.kind==='thomas' && f.state==='helpless' && f.t<14) return loop('fall',f.t);
   if (['shield', 'dodge', 'dazed', 'ledge', 'helpless'].includes(f.state)) return loop(f.state);
   if (f.state === 'respawn') return loop('idle');
   if (!f.ground) return loop(f.vy > 0 ? 'rise' : 'fall');
@@ -154,9 +156,12 @@ export function drawRider(n, look = 0) {
   const k = EXTRA.john[look].dye;
   return k ? dyed(s,k) : s;
 }
-export function drawWheel(turn) {
-  const s = new Sheet(60, 60);
-  s.shape([1, 1, 59, 59], (x, y) => { const dx = x - 30, dy = y - 30, d = Math.hypot(dx, dy), a = ((Math.atan2(dy, dx) - turn) / (Math.PI * 2) * 10 % 1 + 1) % 1; if (d > 26) return -1; if (d > 23) return hex(dy < -10 ? '#585c70' : '#181820'); if (d > 20.6) return hex(dx - dy > 8 ? '#f07078' : '#c02838'); if (d < 3.4) return hex('#c8d0d8'); return Math.abs(a - 0.5) * d < 1.1 ? hex('#a0a8b8') : -1; }, INK); return s;
+// The chalk, launch and reach row is shorter than the hanging row.
+export function drawDyno(n, bare, look = 0) {
+  const s = new Sheet(144, n<3 ? 128 : 160);
+  s.stamp(sheets.get('actions/dyno'), -144*(n%3), -(bare?288:0)-(n<3?0:128));
+  const k = EXTRA.thomas[look].dye;
+  return k ? dyed(s,k) : s;
 }
 export function drawSloth(n) {
   const s = new Sheet(48, 48);

@@ -1,6 +1,6 @@
 import { solidFrame, shatter } from './icosahedron.js';
 // Draws everything onto one small canvas of real pixels, which the page then scales by a whole number.
-import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawRider, drawWheel, drawCap, drawSloth, selectArt, FRAME } from './sprites.js';
+import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawRider, drawDyno, drawCap, drawSloth, selectArt, FRAME } from './sprites.js';
 import { paintQuad, paintBalcony, FLOOR, ORIGIN } from './quad2d.js';
 import { Sheet, hex } from './pixels.js';
 import { STAGE, platformsAt, riverAt, PX } from './arenas.js';
@@ -28,11 +28,49 @@ export function createView(canvas) {
   canvas.width = W; canvas.height = H;
   const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
   const quad = paintQuad(), back = picture(quad.back), front = picture(quad.front), balcony = picture(paintBalcony(Math.round(STAGE.balcony * 2 * PX)));
-  const wheels = [0, 1, 2, 3].map(i => picture(drawWheel(i * Math.PI / 20))), caps = [0, 1, 2, 1].map(n => picture(drawCap(n)));
+  const caps = [0, 1, 2, 1].map(n => picture(drawCap(n)));
   const sloths = [0, 1, 2].map(i => picture(drawSloth(i)));
   const solids = Array.from({length:36},(_,i)=>picture(solidFrame(i*Math.PI/18)));
   const orbit = [0,1,2,3].map(i=>solids.map((_,j)=>picture(solidFrame(j*Math.PI/18,i))));
   orbit.push(solids);
+  const climbers = new Map();
+  function dyno(f,look,bare,x,y) {
+    const key=look*2+Number(bare);
+    if (!climbers.has(key)) climbers.set(key,Array.from({length:6},(_,n)=>picture(drawDyno(n,bare,look))));
+    const t=f.t-f.move.startup, dir=f.face;
+    const n=t<-1?0:t<3?1:t<11?2:t<15?3:t<19?4:5;
+    const img=climbers.get(key)[n];
+    if(n<3) put(img,x-72,y-124,dir<0);
+    if(t>=3) {
+      // Undo the launch's discrete vertical displacement to plant the grip
+      // at one world height. Register each fist on the same orange jug.
+      const travel=t*(f.move.rise-f.spec.gravity*(t+1)/120)/60;
+      const hx=x+dir*25, hy=y+Math.round(travel*PX)-248;
+
+      g.save();
+      g.shadowColor='#ff9c18'; g.shadowBlur=10;
+      star(hx,hy,n===3?17:10,'#ffee82',6,t*.09);
+      if(n===2) {
+        disc(hx,hy,6,'#541d12');
+        disc(hx,hy,5,'#ff7a0c');
+        rect(hx-2,hy-3,4,2,'#fff2a3');
+      }
+      g.restore();
+      if(n>=3) {
+        const [u,v]=[[95,13],[76,17],[73,24]][n-3];
+        put(img,hx-(dir<0?144-u:u),hy-v,dir<0);
+      }
+      if(n===3) star(hx+dir*6,hy-4,5,'#fffced',4);
+    }
+    // Powder expands from the clap, then falls behind the rising hands.
+    const age=t+5;
+    if(age<21) for(let j=0;j<24;j++) {
+      const a=j*2.4, r=(age+2)*(.7+(j%5)*.24);
+      const u=x+dir*(17+Math.cos(a)*r), v=y-53+Math.max(0,t)*9+Math.sin(a)*r;
+      const size=age<12 && j%3===0?3:2;
+      if(age+(j%7)<22) rect(u,v,size,size,j%2?'#fffffd':'#c8edff');
+    }
+  }
   const riders = new Map();
   function ride(f,look,x,y) {
     if (!riders.has(look)) riders.set(look,Array.from({length:6},(_,n)=>picture(drawRider(n,look))));
@@ -179,7 +217,6 @@ export function createView(canvas) {
     if (blink && a.kind !== 'kris') return;
     let pose = poseFor(f, time); const jolt = f.hitstop && f.state === 'stun' ? (f.hitstop & 1 ? 2 : -2) : v && f.charge && f.t < v.startup ? Math.floor(time) & 1 : 0;
     const on = v && v.prop && f.t > v.startup - 3 && f.t < v.startup + v.active + 6;
-    if (on && v.prop === 'wheel') put(wheels[Math.floor(time / 2) % 4], x - 30, y - 34, f.face > 0);
     if (v?.prop === 'platonic') ascend(f,x,y,false);
     if (on && v.prop === 'steam') {
       const t=f.t-v.startup;
@@ -197,7 +234,13 @@ export function createView(canvas) {
     if (blink) g.globalAlpha = 0.58;
     const img=sprite(a.kind, a.look, pose, f.face);
     if(f.spec.faculty) lab.behind(f,x,y,img);
-    if (v?.prop === 'cross' && f.t >= v.startup-6 && f.t < v.startup+v.active+9) ride(f,a.look,x,y);
+    if (v?.prop === 'dyno' && f.t<=v.startup+v.active+4) dyno(f,a.look,capOut,x,y);
+    else if (v?.prop === 'cross' && f.t >= v.startup-6 && f.t < v.startup+v.active+9) ride(f,a.look,x,y);
+    else if (v?.prop==='dyno' || (a.kind==='thomas' && f.state==='helpless' && f.t<14)) {
+      // Open the tucked legs gradually as the hold disappears.
+      const age=v ? 0 : f.t;
+      body(img,x,y+Math.round(32*(1-(age/14)**2)));
+    }
     else body(img, x + jolt, y + (f.state === 'ledge' ? 32 : 0));
     if(v?.shoot==='icosahedron' && f.t<=v.startup) put(solids[f.t%36],x-28*f.face-18,y-122,f.face<0);
     if(f.spec.faculty) lab.front(f,m,x,y);

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { Sheet } from '../src/pixels.js';
 import { sheets, guards, guardKey } from '../src/atlas.js';
 import { drawFrame, allPoses, FRAME, MOVES, LOOPS, drawPortrait, drawRider,
-  drawWheel, drawCap, drawSloth } from '../src/sprites.js';
+  drawDyno, drawCap, drawSloth } from '../src/sprites.js';
 import { savePng } from './png.mjs';
 mkdirSync('artifacts', {recursive:true});
 const {w,h,x,y} = FRAME;
@@ -57,7 +57,7 @@ for(const kind of Object.keys(guards)) {
 grid('hands',hands,4,w,h,2);
 grid('cap-sequence',toss,6,w,h,2);
 grid('props',Object.keys(guards).flatMap(k=>[0,1,2,3].map(l=>drawPortrait(k,l))).concat(
-  [drawWheel(0),drawCap(0),drawCap(1),drawCap(2),drawSloth(0),drawSloth(1),drawSloth(2)]),8,62,62,2);
+  [drawCap(0),drawCap(1),drawCap(2),drawSloth(0),drawSloth(1),drawSloth(2)]),8,62,62,2);
 let dogCells=0;
 for (const coat of ['tricolor','red']) {
   const dog=sheets.get('actions/'+coat);
@@ -78,3 +78,10 @@ console.log(total+' fighter cells across both directions and '+dogCells+' dog ce
 const cycle = Array.from({length:6}, (_,i)=>drawRider(i));
 for (const frame of cycle) assert.ok(frame.px.filter(c=>c>=0).length>3000);
 grid('cyclocross',cycle,3,144,144,2);
+
+const dyno = [false,true].flatMap(bare=>Array.from({length:6},(_,i)=>drawDyno(i,bare)));
+for(const frame of dyno) {
+  assert.ok(frame.px.filter(c=>c>=0).length>1600);
+  assert.ok(frame.px.slice(-frame.w).every(c=>c<0));
+}
+grid('dyno',dyno,3,144,160,2);

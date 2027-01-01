@@ -81,3 +81,7 @@ Bottom row: ALL THREE VISORS DOWN COMPLETELY COVERING BOTH EYES, HAIR VISIBLE AB
 ### John — Cyclocross Charge, 2026-12-31
 
 Original OpenAI image generation from the existing John sprite at King Hall. Prompt summary — six transparent side-view frames of John in his mustard tweed jacket, dark polo and trousers, brown shoes and swept hair with a grey fade. Ride a turquoise cyclocross bicycle with drop bars, thin spokes and knobby tires. Lift out of the saddle, tuck forward and push the pedals through a full revolution. Fixed axles, right-facing, three columns by two rows. Export at 144 px per cell with binary alpha. Mirror at runtime. Platonic Ascension uses original mesh code.
+
+### Thomas — The Dyno, 2026-12-31
+
+OpenAI image generation from the existing Brooklyn right-facing guard sprite. Prompt summary — six transparent pixel-art bouldering poses, three columns by two rows, matching Thomas’s beard, striped cycling cap, black tee, forearm tattoo, indigo jeans and black shoes. Chalk clap, extension, airborne reach, one-handed catch of an orange jug, swing, two-handed pull-up. Second edit removes only the cap to reveal a bald crown with short dark sides during Flung Cap. Export the two variants in actions/dyno.png, each with a 128 px launch row and 160 px catch row. No photo assets.
