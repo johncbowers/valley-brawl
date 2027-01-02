@@ -25,6 +25,7 @@ const alternates = [{}, { dye: [0.5, 1.5, 0.65] }, { dye: [2, 0.6, 0.6] }, { dye
 const EXTRA = {
   ...Object.fromEntries(KINDS.map(k => [k, alternates])),
   // Spare outfits swap the navy, in the reference art as well as the drawn frames.
+  mike: [{},{dye:[.5,1.9,.82]},{dye:[2,.6,1.1]},{dye:[1.9,1.9,.48]}],
   jimmy: [{}, {dye:"purple"}, {dye:"green"}, {dye:"blue"}],
   john: [{}, { dye: [0.55, 1.35, 0.55] }, { dye: [2.1, 0.55, 0.5] }, { dye: [1.35, 1.3, 0.72] }],
   thomas: [{}, { dye: [0.55, 1.5, 0.5] }, { dye: [2.1, 0.6, 0.5] }, { dye: [1.4, 1.4, 0.72] }],
@@ -74,8 +75,8 @@ function attacks(kind) {
     jab: move(), side: move(), up: move(), down: punches ? move() : move(1, 2),
     nair: punches ? move(1, 2, 4) : move(), fair: move(),
     uair: punches ? move() : move(1, 2, 3), dair: move(),
-    nspecial: faculty ? move(prepare) : move(), sspecial: faculty ? move(prepare,2) : kind === 'john' ? move(2, 2, 5) : kind === 'thomas' ? move() : move(1, 2, kind === 'will' ? 0 : 4),
-    uspecial: kind==='reece' ? move(2,1) : faculty ? move(prepare,2) : move(1, 2, punches ? 5 : 4), dspecial: faculty ? move(prepare,2) : kind === 'john' ? move(2) : move(),
+    nspecial: kind==='mike' ? move(2) : faculty ? move(prepare) : move(), sspecial: kind==='mike' ? move(1,4) : faculty ? move(prepare,2) : kind === 'john' ? move(2, 2, 5) : kind === 'thomas' ? move() : move(1, 2, kind === 'will' ? 0 : 4),
+    uspecial: kind==='mike' ? move(1,2) : kind==='reece' ? move(2,1) : faculty ? move(prepare,2) : move(1, 2, punches ? 5 : 4), dspecial: faculty ? move(prepare,2) : kind === 'john' ? move(2) : move(),
     ...(FIGHTERS[kind].moves.riposte ? { riposte: move() } : {}),
   };
 }
@@ -110,6 +111,10 @@ export function poseFor(f, time) {
   if (!f.ground) return loop(f.vy > 0 ? 'rise' : 'fall');
   if (f.crouch) return loop('crouch');
   if (Math.abs(f.vx) > 0.9) return loop('run', Math.abs(f.x) * 14 * 5 / 7 + 1000);
+  if(f.kind==='mike' && f.idleTicks%330>=240) {
+    const t=f.idleTicks%330-240,a=MOVES.mike.nspecial;
+    return t<9?a.w[0]:t<58?a.w[1]:t<80?a.h[0]:a.r[0];
+  }
   if(f.kind==='jimmy' && f.idleTicks%360>=282) return loop('win',Math.min(40,f.idleTicks%360-282));
   return loop('idle', time + f.slot * 11);
 }
@@ -146,7 +151,7 @@ export function drawPortrait(kind, look, size = 48, zoom = 1.4) {
   }
   const guard = sheets.get(guardKey(kind, 1)), k = EXTRA[kind][look].dye;
   const scale = zoom * (kind === 'john' ? 0.92 : kind === 'kellie' ? 0.78 : 0.86);
-  const portraits={reece:69,jimmy:65,michael:69,alvin:72,kevin:74};
+  const portraits={mike:73,reece:69,jimmy:65,michael:69,alvin:72,kevin:74};
   const [centerX,centerY] = kind === 'kellie' ? [65,25] : [portraits[kind]??61,22];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = Math.floor((x - size / 2) / scale + centerX);

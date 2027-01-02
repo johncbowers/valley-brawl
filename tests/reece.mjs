@@ -20,7 +20,7 @@ try {
     assert.deepEqual(await p.locator('#profile .moveCard b').allTextContents(),FIGHTERS[kind].specials);
     assert.ok(await p.locator('#profile .moveCard').evaluate(el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight));
   }
-  await shot('guide');await key('Escape');await p.waitForTimeout(250);await shot('portrait');
+  await p.click('#reece');await shot('guide');await key('Escape');await p.waitForTimeout(250);await shot('portrait');
   await p.selectOption('.slot:nth-child(2) .source','keys2');
   await p.waitForTimeout(260); await shot('roster');
   await p.addStyleTag({content:'#pause,#call{display:none!important}'});
@@ -43,7 +43,7 @@ try {
       if(k) await p.keyboard.up(k);
     };
     await special('KeyS');await tick(26);await shot(arena+'-setup');
-    await tick(27);await shot(arena+'-wave');
+    await p.keyboard.down('Space');await tick(1);await p.keyboard.up('Space');await tick(26);await shot(arena+'-wave');    assert.ok(await p.evaluate(()=>brawl.match.fighters[0].y>0));
     assert.equal(await p.evaluate(()=>brawl.match.tour.slot),0);
     await tick(29);await shot(arena+'-reveal');
     if(arena==='Court Square'){

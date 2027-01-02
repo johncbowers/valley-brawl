@@ -263,3 +263,5 @@ table{border-collapse:collapse;width:100%}td,th{font-weight:400;text-align:left;
 #menu .compact .moveToggle[aria-expanded=true]{top:2rem}
 #profile .moveToggle{font-size:6rem}
 #profile .moveToggle[aria-expanded=false]{bottom:17rem}
+.inbox{position:absolute;bottom:100%;left:0;padding:3rem 5rem;font:6rem/8rem Pixel,monospace;background:#091931;color:#86ffff;border:1rem solid currentColor}
+.inbox.charged{background:#ffcf45;color:#181327}

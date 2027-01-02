@@ -37,6 +37,7 @@ for (const dir of [-1, 1]) {
 files.push('actions/faculty', 'actions/caps', 'actions/sloth', 'actions/espresso', 'actions/tricolor', 'actions/red', 'actions/cardinal', 'actions/trowel', 'actions/pit');
 for (const kind of KINDS) if (!FIGHTERS[kind].builtInPortrait) files.push('select/' + kind);
 
+files.push('actions/mail','actions/server','actions/podium');
 files.push('actions/cross', 'actions/dyno');
 
 files.push('arenas/note','arenas/blue','arenas/cupola','arenas/vatican');

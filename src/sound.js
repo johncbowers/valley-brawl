@@ -56,6 +56,7 @@ export function play(e) {
     case 'horn': for(const f of [146,185,220]) tone(.07,.78,f,f*.96,'triangle'); break;
     case 'warning': tone(0.2, 0.32, 520, 680, 'triangle'); tone(0.2, 0.32, 520, 680, 'triangle', 0.42); break;
     case 'chime': tone(0.1, 1.7, 220, 216); tone(0.06, 1.1, 550, 549); break;
+    case 'inbox': tone(.10,.08,870,900);tone(.09,.18,1270,1270,'sine',.065);break;
     case 'basilica': for(const f of [220,441,648,932,1310]) tone(.12,1.7,f,f*.994); break;
     case 'bell': for (const f of [330, 660, 990, 1386]) tone(0.16, 1.8, f, f * 0.998); break;
     case 'break': noise(0.6, 0.5, 5000, 'highpass', 1, 1200); tone(0.4, 0.5, 900, 90, 'sawtooth'); break;

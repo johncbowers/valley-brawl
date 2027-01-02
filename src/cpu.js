@@ -37,6 +37,11 @@ function signature(me, foe, dir, dist, dy, shots, r) {
       if(me.ground && dist>2.3 && dist<5.4 && !active('bot') && r<0.41) return {x:dir};
       if(facing && dist>2.2 && dist<7.6 && r<0.53) return {};
       break;
+    case 'mike':
+      if(me.ground && dist>4 && !me.workers && r<.18) return {y:-1};
+      if(dash && dist>1.9 && dist<4.8 && r<.57) return {x:dir};
+      if(facing && dist>2.4 && dist<8 && r<.84) return {};
+      break;
     case 'reece':
       // Give the long explanation from outside jab range.
       if(me.ground && dist>1.6 && dist<3.1 && foe.state!=='attack' && r<.24) return {y:-1};

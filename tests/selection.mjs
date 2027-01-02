@@ -71,8 +71,8 @@ try {
   await press(12,0);
   assert.deepEqual(await picks(),['Kris','Kellie']);
   await press(12,0);
-  assert.deepEqual(await picks(),['Reece','Reece']);
-  await press(12,0); await tap(undefined,[1,0]);
+  assert.deepEqual(await picks(),['Reece','Mike']);
+  await press(12,0);
   assert.deepEqual(await picks(),['John','Thomas']);
   for(const scale of [1,3,2]) {
     await page.setViewportSize({width:576*scale,height:324*scale});
@@ -81,8 +81,8 @@ try {
 
   // Run the new bottom row in both directions and wrap back around.
   await tap([0,-1],[0,-1]);
-  assert.deepEqual(await picks(),['Reece','Reece']);
-  await tap([0,-1],[0,-1]); await tap(undefined,[1,0]);
+  assert.deepEqual(await picks(),['Reece','Mike']);
+  await tap([0,-1],[0,-1]);
   assert.deepEqual(await picks(),['Alvin','Isaac']);
   await shot('isaac');
   await tap([-1,0],[0,-1]);

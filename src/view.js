@@ -1,3 +1,5 @@
+import { workerOffsets } from './sim.js';
+import { MOVES } from './sprites.js';
 import { contactBoxes } from './fighters.js';
 import { solidFrame, shatter } from './icosahedron.js';
 // Draws everything onto one small canvas of real pixels, which the page then scales by a whole number.
@@ -216,6 +218,38 @@ export function createView(canvas) {
     waiting.length = 0; for (const a of actors) for (const p of allPoses(a.kind)) for (const dir of [1, -1]) if (!store.get(a.kind + a.look + dir)?.has(p)) waiting.push([a.kind, a.look, p, dir]);
   }
 
+  const [mail,server,podium]=['mail','server','podium'].map(k=>picture(sheets.get('actions/'+k)));
+  function dean(f,img,x,y) {
+    const v=f.move;
+    g.save();
+    for(const dx of workerOffsets(v?.copies||f.workers)) {
+      g.save();g.globalAlpha=v?.copies ? .54 : .29;
+      g.filter='brightness(1.5) hue-rotate(173deg)';
+      body(img,X(f.x+dx),y);g.restore();
+    }
+    if(v?.dash && f.t>v.startup && f.t<=v.startup+v.active) {
+      for(let j=0;j<(v.boost?6:2);j++) {
+        const u=x-f.face*(48+(j*21+f.t*7)%50);
+        rect(u,y-12-9*j,21,2,v.boost?'#ffea55':'#82efff');
+        if(v.boost) star(u,y-12-9*j,6,'#e0ffff',4);
+      }
+    }
+    if(v?.rise) {
+      const t=f.t-v.startup,w=v.boost?78:44;
+      g.drawImage(server,x-31,y-12,62,68);
+      for(let i=0;i<4;i++) {
+        const b=y-((Math.max(t,0)*6+25*i)%104);
+        g.strokeStyle=i%2?'#6bfaff':'#edffff';g.lineWidth=v.boost?4:2;
+        g.beginPath();g.ellipse(x,b,w,9,t*.07+i*.05,0,Math.PI*1.64);g.stroke();
+      }
+    }
+    if(f.idleTicks%330>=295 && f.state==='free') {
+      const u=Math.max(3,Math.min(W-130,x-64)), b=Math.max(4,y-154);
+      rect(u,b,128,17,'#141630');g.font='7px Pixel,monospace';g.fillStyle='#86fffd';
+      g.fillText('Already handled.',u+8,b+12);
+    }
+    g.restore();
+  }
   function drawActor(a, f, m) {
     if (f.state === 'gone') return;
     const x = X(f.x), y = Y(f.y), tag = tagColor(a), v = f.move;
@@ -246,6 +280,7 @@ export function createView(canvas) {
     // On the ledge, hang by the hands rather than standing at the feet.
     if (blink) g.globalAlpha = 0.58;
     const img=sprite(a.kind, a.look, pose, f.face);
+    if(a.kind==='mike') dean(f,img,x,y);
     if(f.spec.faculty) lab.behind(f,x,y,img);
     if (v?.prop === 'dyno' && f.t<=v.startup+v.active+4) dyno(f,a.look,capOut,x,y);
     else if (v?.prop === 'cross' && f.t >= v.startup-6 && f.t < v.startup+v.active+9) ride(f,a.look,x,y);
@@ -274,14 +309,6 @@ export function createView(canvas) {
     }
     if (on && v.prop === 'tiles' && f.t>v.startup) math.wave(x,y,f.t-v.startup);
     if (v?.prop === 'platonic') ascend(f,x,y,true);
-    if(v?.prop==='tour' && f.t>v.startup && f.t<=v.startup+v.active) {
-      for(const [dx,dy,r] of contactBoxes(v,f.t)) {
-        const u=X(f.x+dx), b=Y(f.y+dy);
-        disc(u,b,r*PX,'#ffae27',r*PX-5);
-        disc(u,b,r*PX-4,'#fffacf',r*PX-7);
-        star(u,b,11,'#ffe277',6,f.t*.2);
-      }
-    }
     if(v?.reflect && f.t>v.startup && f.t<=v.startup+v.active)
       for(let i=0;i<8;i++) {
         const u=f.t*.16+i*Math.PI/4;
@@ -301,7 +328,10 @@ export function createView(canvas) {
         }
       }
     }
-    if (f.state === 'shield') { const r = 30 + f.shield * 0.32, cy = y - 54; disc(x, cy, r, tag, r - 2); disc(x, cy, r - 3, '#f8f8f8', r - 4); g.fillStyle = tag; for (let j = -r | 0; j < r; j += 2) for (let i = -r | 0; i < r; i += 2) if (i * i + j * j < (r - 4) ** 2 && (i + j & 3) === 0) g.fillRect(x + i, cy + j, 1, 1); }
+    if (f.state==='shield' && f.kind==='mike') {
+      const w=Math.round(65+f.shield*.63);
+      g.save();g.globalAlpha=.6;g.drawImage(mail,x-Math.round(w/2),y-54-Math.round(w*.38),w,Math.round(w*.76));g.restore();
+    } else if (f.state === 'shield') { const r = 30 + f.shield * 0.32, cy = y - 54; disc(x, cy, r, tag, r - 2); disc(x, cy, r - 3, '#f8f8f8', r - 4); g.fillStyle = tag; for (let j = -r | 0; j < r; j += 2) for (let i = -r | 0; i < r; i += 2) if (i * i + j * j < (r - 4) ** 2 && (i + j & 3) === 0) g.fillRect(x + i, cy + j, 1, 1); }
     if (f.state === 'dazed') for (let i = 0; i < 3; i++) { const b = time * 0.12 + i * 2.1; star(x + Math.cos(b) * 20, y - 118 + Math.sin(b) * 5, 4, '#f8d848', 5); }
   }
   function parchment(x,y,t) {
@@ -320,10 +350,28 @@ export function createView(canvas) {
     mordor:'The flaming chicken eye...'
   };
   function tourText(m) {
-    const speaker=m.fighters.find(f=>f.move?.prop==='tour' && f.t<=f.move.startup);
+    let speaker;
+    for(const f of m.fighters) {
+      if(!f.pin) {
+        if(f.move?.prop==='tour' && f.t<21) speaker=f;
+        continue;
+      }
+      const {x,y,frame}=f.pin, age=m.frame-frame, v=f.spec.moves.dspecial;
+      if(age<0) {
+        speaker=f.pin;
+        g.drawImage(land.image('note'),X(x)-12,Y(y)-48);
+        rect(X(x)-12,Y(y)-22,24,3,'#171639');
+        rect(X(x)-12,Y(y)-22,-age*24/22,3,'#ffcf45');
+      } else for(const [dx,dy,r] of contactBoxes(v,v.startup+1+age)) {
+        const u=X(x+dx), b=Y(y+dy);
+        disc(u,b,r*PX,'#ffae27',r*PX-5);
+        disc(u,b,r*PX-4,'#fffacf',r*PX-7);
+        star(u,b,11,'#ffe277',6,age*.2);
+      }
+    }
     const reveal=m.tour && m.frame-m.tour.frame<88;
     if(!speaker && !reveal) return;
-    const f=speaker || m.fighters[m.tour.slot];
+    const f=speaker || m.tour;
     const line=speaker ? landmarks[m.arena] || 'Notice the architecture...' : "That's the Vatican!";
     const w=line.length*8+14;
     const x=Math.max(3,Math.min(W-w-3,X(f.x)-w/2));
@@ -336,7 +384,10 @@ export function createView(canvas) {
   function drawShots(m) {
     for (const s of m.shots) {
       const x = X(s.x), y = Y(s.y);
-      if(s.type==='note' || s.type==='blue') {
+      if(s.type==='mail') {
+        const w=s.fragment?18:32;
+        g.drawImage(mail,x-w/2,y-Math.round(w*.38),w,Math.round(w*.76));
+      } else if(s.type==='note' || s.type==='blue') {
         const art=land.image(s.type);
         g.save();g.translate(x,y);g.scale(s.dir,1);
         if(s.type==='blue') {
@@ -441,7 +492,23 @@ export function createView(canvas) {
         big({kind:'jimmy',look:0},130,H-14,false);
         return;
       }
-      const a = actors[m.winner]; if (a) big(a, 130, H - 14, false); snowfall(m.arena); },
+      const a = actors[m.winner];
+      if(a?.kind==='mike') {
+        const t=elapsed%5, seq=MOVES.mike.nspecial;
+        const pose=t<1.2||t>3.5?MOVES.mike.dspecial.h[0]:t<1.45?seq.w[0]:t<2.8?seq.w[1]:t<3.25?seq.h[0]:seq.r[0];
+        g.save();
+        rect(12,10,230,39,'#091b47');rect(12,47,230,2,'#65ffff');
+        g.fillStyle='#81faff';g.font='12px Pixel,monospace';
+        g.fillText('SC / KEYNOTE',54,34);
+        g.drawImage(sprite(a.kind,a.look,pose,1),-48,6,352,336);
+        g.drawImage(podium,68,181,119,154);
+        if(t>=1.2 && t<2.8) g.drawImage(mail,195,66,33,25);
+        if(t>=2.8 && t<3.5) {
+          g.fillStyle='#ffffb2';g.font='8px Pixel,monospace';g.fillText('SENT',193,84);
+        }
+        g.restore();return;
+      }
+      if (a) big(a, 130, H - 14, false); snowfall(m.arena); },
     redraw() {},
   };
 }

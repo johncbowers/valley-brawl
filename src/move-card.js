@@ -14,7 +14,8 @@ export const effects = {
   alvin:['Bounce an arcade token','Hit harder on the return','Spring back to the stage','Counter an incoming hit'],
   isaac:['Cast a slow voxel','Dash through a rival','Rise through a portal','Sweep both sides in VR'],
   kevin:['Fire from you or the bot','Deploy a rolling laser bot','Ride a plane upward','Land hard on both sides'],
-  reece:['A note pauses, then flies','Splash a blue martini','Spring off sticky notes','Launch both sides for 12%'],
+  reece:['A note pauses, then flies','Splash a blue martini','Spring off sticky notes','Pin, then jump or shield'],
+  mike:['Mail splits on impact','Race on an e-scooter','Ride the server updraft','Copies join your next hit'],
   jimmy:['Fire three papers','Charge with a wax seal','Spin upward for many hits','Reflect incoming shots'],
 };
 

@@ -1,6 +1,7 @@
 // The fight itself: one deterministic step per 60th of a second, no graphics.
 import { FIGHTERS, contactBoxes } from './fighters.js';
 
+export const workerOffsets=n=>n===4?[-2.3,-1.15,1.15,2.3]:n===2?[-1.15,1.15]:[];
 export const DT = 1 / 60;
 import { sendTool, stepTool } from './lab.js';
 import { stepPack } from './pack.js';
@@ -18,6 +19,7 @@ export function createMatch(picks, { stocks = 3, arena = 'quad' } = {}) {
     platforms, arena, river: arena === 'castle' ? riverAt(0) : null,
     frame: 0, over: false, winner: null, shots: [], events: [],
     fighters: picks.map((pick, i) => ({
+      ...(pick.kind==='mike'?{inbox:5,workers:0,idleTicks:0}:{}),
       slot: i, kind: pick.kind, spec: FIGHTERS[pick.kind],
       x: i < 2 && ARENAS[arena].startOnCenter ? platforms[i].x : STAGE.spawns[i],
       y: i < 2 && platforms.length >= 2 ? platforms[i].y : 0, vx: 0, vy: 0, face: STAGE.spawns[i] < 0 ? 1 : -1,
@@ -33,9 +35,20 @@ const emit = (m, type, f, extra = {}) => m.events.push({ type, slot: f.slot, x: 
 function setState(f, state) { f.state = state; f.t = 0; f.move = null; f.moveId = null; f.charge = 0; }
 
 function startMove(m, f, id) {
-  const move = f.spec.moves[id];
+  let move = f.spec.moves[id];
+  if(f.kind==='mike' && id==='dspecial' && f.workers) return false;
+  if (move.prop==='tour' && f.pin) return false;
   if (move.shoot && m.shots.filter(s => s.owner === f.slot &&
-    (!(f.spec.faculty || f.kind==='jimmy' || f.kind==='reece') || s.type === move.shoot)).length >= move.limit) return false;
+    (!(f.spec.faculty || f.kind==='jimmy' || f.kind==='reece' || f.kind==='mike') || s.type === move.shoot)).length >= move.limit) return false;
+  if(f.kind==='mike') {
+    const special=id.endsWith('special'), boost=special && f.inbox===0;
+    if(boost) f.inbox=5;
+    const copies=id==='dspecial'?0:f.workers;
+    f.workers=0;
+    move={...move,boost,copies,ticket:special || copies?{paid:false}:null};
+    if(boost && move.dash) Object.assign(move,{dash:16,dmg:16});
+    if(boost && move.rise) Object.assign(move,{rise:18,dmg:12,boxes:[[0,.9,1.42]]});
+  }
   setState(f, 'attack');
   f.move = move; f.moveId = id; f.struck.clear();
   if (move.lunge) f.vx = f.face * move.lunge;
@@ -88,17 +101,24 @@ function runMove(m, f, inp) {
   const v = f.move;
   if (v.charge && f.t === v.startup - 3 && inp.attack && f.charge < 45) { f.charge++; return; }
   f.t++;
+  if(v.prop==='tour') {
+    if(f.t===21) f.pin={x:f.x,y:f.y,slot:f.slot,frame:m.frame+v.startup+1-f.t,struck:new Set()};
+    if(f.t>=21 && ((f.buffer.jump && (f.ground || f.jumps>0)) ||
+      (inp.shield && (f.ground ? f.shield>12 : f.buffer.shield)))) {
+      setState(f,'free');
+      f.buffer.attack=f.buffer.special=0;
+      act(m,f,inp);
+      return;
+    }
+  }
   const active = f.t > v.startup && f.t <= v.startup + v.active;
   if (f.t === v.startup + 1) {
     emit(m, v.shoot ? 'throw' : 'swing', f, { move: f.moveId, chord: v.shoot === 'chord', projectile:v.shoot });
     if (v.rise) { f.vy = v.rise; f.vx = inp.x * 4.5; f.ground = false; f.floor = null; }
+    if(v.prop==='parallel') f.workers=v.boost?4:2;
     if (v.shoot) shoot(m, f, v.shoot);
     if (v.prop === 'whip' || v.prop === 'dig') emit(m, v.prop, f);
     if (v.prop === 'bill' && f.ground) emit(m,'slam',f,{x:f.x+1.25*f.face});
-    if (v.prop==='tour') {
-      m.tour={frame:m.frame,slot:f.slot,x:f.x,y:f.y};
-      emit(m,'basilica',f);
-    }
     if (v.prop === 'tiles') emit(m,'slam',f);
   }
   if(v.shoot==='paper' && [5,9].includes(f.t-v.startup)) shoot(m,f,'paper');
@@ -116,6 +136,14 @@ function runMove(m, f, inp) {
 function shoot(m, f, type) {
   const base = { owner: f.slot, type, x: f.x + f.face * 0.7, y: f.y + 1.35, t: 0, dir: f.face, struck: new Map() };
   if (f.spec.faculty) return sendTool(m,f,base);
+  if(type==='mail') {
+    const {boost,copies,ticket}=f.move;
+    const lanes=[0,...workerOffsets(copies)];
+    for(const offset of lanes) for(const slope of (boost && !offset?[-3,0,3]:[0])) {
+      m.shots.push({...base,x:base.x+offset,vx:f.face*10.4,vy:slope,r:.23,
+        dmg:boost?9:7,angle:48,base:5.2,growth:5.3,life:50,ticket});
+    }
+  }
   if(type==='note') m.shots.push({...base,x:f.x+1.22*f.face,vx:f.face*8,vy:0,
     r:.22,dmg:6,angle:36,base:4.6,growth:4.4,life:65});
   if(type==='blue') m.shots.push({...base,x:f.x+1.13*f.face,y:f.y+1.52,vx:f.face*6.9,vy:3,
@@ -195,6 +223,7 @@ function stepShots(m) {
         f.t>f.move.startup && f.t<=f.move.startup+f.move.active &&
         touches(f,s.x,s.y,(s.r||.2)+.34) && (s.x-f.x)*s.vx<=0);
       if(guard) {
+        if(s.ticket) s.ticket=null;
         s.owner=guard.slot; s.dir=-Math.sign(s.vx||s.dir);
         s.vx=-s.vx; s.vy=-s.vy; s.struck.clear();
         s.life=Math.max(s.life,s.t+35);
@@ -216,8 +245,15 @@ function stepShots(m) {
     if (s.t >= s.life || s.passive) continue;
     for (const f of m.fighters) {
       if (f.slot === s.owner || s.struck.has(f.slot) || !touches(f, s.x, s.y, s.r || 0.25)) continue;
+      if(s.type==='mail' && s.ticket?.targets?.has(f.slot)) continue;
       s.struck.set(f.slot, s.t);
       strike(m, o, f, s, Math.sign(s.vx) || s.dir, 1, s);
+      if(s.type==='mail') {
+        if(s.ticket) (s.ticket.targets??=new Set()).add(f.slot);
+        if(!s.fragment) for(const vy of [-4,4]) m.shots.push({...s,
+          t:0,life:21,fragment:true,vy,vx:s.dir*7,dmg:3,r:.15,struck:new Map(s.struck)});
+        s.life=0;break;
+      }
       if (s.lab && s.type!=='bot' && s.type!=='gamepad') { s.life=0; break; }
       if (s.type==='note' || s.type==='blue' || s.type === 'paper' || s.type === 'cardinal' || s.type === 'trowel') { s.life = 0; break; }
       if (s.type === 'espresso' || s.type === 'packing') {
@@ -264,6 +300,11 @@ function strike(m, from, f, h, dir, scale, shot = null) {
     if (f.shield <= 0) { f.shield = 0; setState(f, 'dazed'); f.vy = 7; f.ground = false; f.floor = null; emit(m, 'break', f); }
     return;
   }
+  if(from.kind==='mike' && h.ticket && !h.ticket.paid) {
+    h.ticket.paid=true;
+    from.inbox=Math.max(0,from.inbox-1);
+    emit(m,'inbox',from);
+  }
   f.damage = Math.min(999, f.damage + dmg);
   from.dealt += dmg; f.lastHit = from.slot;
   const speed = launchSpeed(f, h, scale > 1 ? 1 + (scale - 1) * 0.7 : 1);
@@ -280,19 +321,38 @@ function strike(m, from, f, h, dir, scale, shot = null) {
   emit(m, 'hit', f, { ...at, power: speed, dmg, dir });
 }
 
+// A pinned Freeform note keeps its own origin, clock and once-per-rival hit list.
+function stepTour(m,f) {
+  const pin=f.pin, v=f.spec.moves.dspecial, age=m.frame-pin.frame;
+  if(age<0) return;
+  if(age>=v.active) { f.pin=null; return; }
+  if(!age) {
+    m.tour={frame:m.frame,slot:f.slot,x:pin.x,y:pin.y};
+    emit(m,'basilica',f);
+  }
+  const boxes=contactBoxes(v,v.startup+1+age);
+  for(const o of m.fighters) {
+    if(o===f || pin.struck.has(o.slot) ||
+       !boxes.some(([dx,dy,r])=>touches(o,pin.x+dx,pin.y+dy,r))) continue;
+    pin.struck.add(o.slot);
+    strike(m,f,o,v,Math.sign(o.x-pin.x)||f.face,1,pin);
+  }
+}
+
 function resolveHits(m) {
   // Gather first, so two moves that land on the same frame both count.
   const landed = [];
   for (const f of m.fighters) {
     const v = f.move;
-    if (f.state !== 'attack' || f.hitstop || !v.boxes.length || f.t <= v.startup || f.t > v.startup + v.active) continue;
+    if (f.state !== 'attack' || v.prop==='tour' || f.hitstop || !v.boxes.length || f.t <= v.startup || f.t > v.startup + v.active) continue;
     const boxes = contactBoxes(v, f.t);
+    const origins=v.copies?[0,...workerOffsets(v.copies)]:[0];
     const finishing = v.finish && f.t > v.startup + v.active - 3;
     for (const o of m.fighters) {
       if (o === f) continue;
       const last = f.struck.get(o.slot);
       if (last !== undefined && !(v.multi && f.t - last >= v.multi) && !(finishing && last <= v.startup + v.active - 3)) continue;
-      if (!boxes.some(([bx, by, r]) => touches(o, f.x + bx * f.face, f.y + by, r))) continue;
+      if (!origins.some(dx=>boxes.some(([bx, by, r]) => touches(o, f.x + dx + bx * f.face, f.y + by, r)))) continue;
       f.struck.set(o.slot, f.t);
       let h = finishing ? v.finish : v;
       if (v.tipHit) {
@@ -394,6 +454,8 @@ function land(m, f, platform, y, inp) {
 function lose(m, f) {
   const killer = m.fighters.find(o => o.slot === f.lastHit);
   if (killer) killer.kos++;
+  if(f.kind==='mike') { f.workers=0; f.inbox=5; }
+  f.pin=null;
   f.falls++; f.stocks--; f.rebounded=false;
   emit(m, 'ko', f, { x: clamp(f.x, -STAGE.blast.x, STAGE.blast.x), y: clamp(f.y, STAGE.blast.bottom, STAGE.blast.top) });
   setState(f, 'gone');
@@ -401,7 +463,9 @@ function lose(m, f) {
 }
 
 function stepFighter(m, f, inp) {
-  if(f.kind==='jimmy') f.idleTicks=f.state==='free' && f.ground && !inp.x && !inp.y ? (f.idleTicks||0)+1 : 0;
+  if(f.kind==='mike' && f.state==='free' && f.ground && inp.taunt && !f.prev.taunt) f.idleTicks=239;
+  if(f.kind==='jimmy' || f.kind==='mike') f.idleTicks=f.state==='free' && f.ground && !inp.x && !inp.y ? (f.idleTicks||0)+1 : 0;
+  if(f.kind==='mike' && f.idleTicks%330===244) emit(m,'inbox',f);
   for (const b of BUTTONS) {
     if (inp[b] && !f.prev[b]) {
       f.buffer[b] = BUFFER;
@@ -497,6 +561,7 @@ export function step(m, inputs) {
   if(m.belt || m.arena==='luray' || m.arena==='market') crossing(m);
   if(m.arena==='dome' && m.frame%1080===420) m.events.push({type:'chime'});
   resolveHits(m);
+  for(const f of m.fighters) if(f.pin) stepTour(m,f);
   stepShots(m);
   for (const f of m.fighters) if (f.kind === 'kris') stepPack(f, m.fighters, PX);
   if (!m.over) {

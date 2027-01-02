@@ -233,7 +233,7 @@ Object.assign(FIGHTERS, {
   reece: {
     name:'Reece', title:'The Tour Guide', style:'power', accent:'#2077aa',
     weight:98, run:7, air:6.1, jump:12, gravity:30, fall:14,
-    tip:'Down + Special gives the tour. Try it in Court Square.',
+    tip:'Once the note appears, jump or shield. The tour goes on!',
     specials:['Freeform Flick','Electric Blue','Note Stack',"That's the Vatican!"],
     moves:{
       ...normals('john'),
@@ -243,7 +243,21 @@ Object.assign(FIGHTERS, {
       nspecial:hit(12,3,16,0,0,0,0,[],{shoot:'note',limit:2}),
       sspecial:hit(15,3,20,0,0,0,0,[],{shoot:'blue',limit:1}),
       uspecial:hit(7,18,7,8,81,6,6,[[.26,1.84,.51]],{rise:15.5,helpless:true}),
-      dspecial:hit(42,14,25,12,77,7.3,8.8,[[-2.35,.38,.45],[2.35,.38,.45]],{spread:true,prop:'tour'}),
+      dspecial:hit(42,14,6,12,77,7.3,8.8,[[-2.35,.38,.45],[2.35,.38,.45]],{spread:true,prop:'tour'}),
+    },
+  },
+  mike: {
+    name:'Mike', title:'The A-Dean', style:'power', accent:'#bf2437',
+    weight:105,run:6.5,air:5.8,jump:11.9,gravity:29.8,fall:14,
+    tip:'Land five specials. Inbox Zero boosts the next one!',
+    specials:['Reply All','Campus Commute','Overclock','Parallel Processing'],
+    moves:{
+      ...normals('john'),
+      side:hit(15,6,19,15,39,7,9,[[.72,1.26,.5],[1.36,1.24,.44]],{charge:true,lunge:2.4}),
+      nspecial:hit(13,4,17,0,0,0,0,[],{shoot:'mail',limit:2}),
+      sspecial:hit(11,23,18,11,40,6.2,7.1,[[.69,.46,.53],[.47,1.13,.46]],{dash:11,once:true}),
+      uspecial:hit(8,19,9,8,84,6,6,[[0,.9,.84]],{rise:15.8,helpless:true}),
+      dspecial:hit(13,6,14,0,0,0,0,[],{prop:'parallel'}),
     },
   },
   jimmy: {

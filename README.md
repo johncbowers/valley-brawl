@@ -90,7 +90,22 @@ Press Q from John for page three. Reece is available before the King Hall challe
 | W + G | Note Stack | Swipe up on the iPad to spring off a stack of notes. Steer toward the ledge. |
 | S + G | That's the Vatican! | After a 0.7-second setup, a bell sends a low wave in both directions. It hits each rival once for 12% and launches them upward. Jump, shield or interrupt the explanation. |
 
+After 0.35 seconds, jump or shield to leave a Freeform note in charge of the tour. The bell still rings where Reece started. Rivals can interrupt the first half or jump over the wave.
+
 On Court Square the courthouse becomes St. Peter’s Basilica for six seconds. Elsewhere the bell projects a golden dome. The moving platforms and arena hazards keep their timing.
+
+### Mike, The A-Dean
+
+From John press Q, then Right. Land five specials to reach **Inbox Zero**. The next special spends the boost even if it misses. A single cast can clear at most one email.
+
+| Left keyboard | Special | Inbox Zero |
+|---|---|---|
+| G | Reply All sends mail that splits on contact. | Fire three envelopes. |
+| A or D + G | Campus Commute rushes through opponents on an electric scooter. | Ride faster and hit harder. |
+| W + G | Overclock lifts Mike on a server fan updraft. | Get a higher lift. |
+| S + G | Parallel Processing calls two copies to extend the next attack. | Call four copies. |
+
+Copies share a hit limit. Try a charged Side + Attack with them. Press T on the left keyboard or N on the right to check email. Run `node tests/mike.mjs` for the browser checks.
 
 ## Adding fighters
 
@@ -145,7 +160,7 @@ The build produces two identical files. Use `index.html` for the website and `Va
 
 A human win at King Hall reveals **Face Jimmy**. The winner keeps their fighter and controls for a one-stock duel with a Medium CPU. **Try again** repeats a lost challenge. Leaving before winning means earning another invitation. Winning unlocks Jimmy for this browser and site. Private sessions and the offline file can have separate saves.
 
-- **Q** from John opens the last page. Move right from Reece to Jimmy. Press right again or click Jimmy again to switch between bronze and purple with gold highlights. Move left to return to Reece.
+- **Q** from John opens the last page. Move right from Reece through Mike to Jimmy. Press right again or click Jimmy again to switch between bronze and purple with gold highlights. Move left to return to Mike.
 - **Federalist Papers** sends three pages. **Executive Order** dashes behind a wax seal. **We the People** rises in a swirl of paper. **Checks and Balances** returns free projectiles. Tethered attacks, the returning cap and Kevin’s robot stay with their owners.
 - Charge **Side + Attack** for the Bill of Rights scroll slam. Leave Jimmy idle to see him fix his hair and take the statue pose.
 - Run `node tests/jimmy.mjs` for the browser challenge and unlock checks.

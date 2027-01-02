@@ -97,3 +97,6 @@ Original OpenAI image generation adapted from the user-supplied photograph of th
 ## Reece — 2027-01-01
 
 Original OpenAI image generation based on a supplied photo, which is not bundled. Smiling, dark side-swept hair, black glasses, black hooded jacket, jeans and white sneakers. Selection portrait with tablet and drawing stylus. Two four-by-four sheets of movement and combat poses plus a separate four-frame sticky note recovery. Register at the shoes, mirror each pose independently and pack into 80 cells per direction. The projectile sprites come from the throw and sticky note artwork. The study abroad tour uses a separate golden dome projection and an edit of Court Square that replaces the courthouse with a snowy St. Peter’s Basilica.
+
+### Mike, 2027-01-01
+Original generated pixel art based on the supplied likeness and Maryland regalia references. Red doctoral robe, black panels with gold edging, blue and gold hood, glasses and short beard. In the portrait his right index finger points at the phone, back of hand facing out. Keep hood and robe consistent through the scooter ride, server launch, phone check and SC keynote. Props include an envelope, fan rack and podium.

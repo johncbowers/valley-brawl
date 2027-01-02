@@ -46,6 +46,9 @@ function startMatch() {
   cards = picks.map(p => {
     const el = document.createElement('div'); el.className = 'card'; el.style.setProperty('--tag', tagColor(p));
     el.innerHTML = '<img alt=""><b class="seat"></b><div><div class="pct"></div><div class="who"><span></span><div class="lives"></div></div></div>';
+    if(p.kind==='mike') {
+      const meter=document.createElement('div');meter.className='inbox';el.append(meter);
+    }
     el.querySelector('img').src = face(p); el.querySelector('.seat').textContent=label(p); el.querySelector('span').textContent = FIGHTERS[p.kind].name; $('hud').append(el); return { el, pct: el.querySelector('.pct'), lives: el.querySelector('.lives'), shown: -1, stocks: -1 };
   });
   tags = picks.map(p => { const el = document.createElement('div'); el.className = 'tag'; el.textContent = label(p); el.style.setProperty('--tag', tagColor(p)); $('tags').append(el); return el; });
@@ -56,6 +59,12 @@ function hud() {
   $('warning').hidden = !match.river?.warning;
   match.fighters.forEach((f, i) => {
     const c = cards[i], d = Math.round(f.damage);
+    if(f.kind==='mike' && c.inbox!==f.inbox) {
+      c.inbox=f.inbox;
+      const meter=c.el.querySelector('.inbox');
+      meter.textContent=f.inbox?'INBOX '+f.inbox:'INBOX ZERO';
+      meter.classList.toggle('charged',!f.inbox);
+    }
     if (d !== c.shown) { if (d > c.shown && c.shown >= 0) { c.el.classList.remove('hurt'); void c.el.offsetWidth; c.el.classList.add('hurt'); } c.shown = d; c.pct.innerHTML = d + '<i>%</i>'; const k = Math.min(1, d / 150); c.pct.style.color = `${k < 0.25 ? '#f8f8f8' : k < 0.5 ? '#f8e070' : k < 0.8 ? '#f89830' : '#f85038'}`; }
     if (f.stocks !== c.stocks) { c.stocks = f.stocks; c.lives.innerHTML = '<i></i>'.repeat(Math.max(0, f.stocks)); c.el.classList.toggle('out', f.stocks <= 0); }
     const [x, y] = view.project(f.x, f.y + 2.42), out = x < 0 || x > view.W || y < 0 || y > view.H; tags[i].style.display = f.state === 'gone' || out ? 'none' : ''; tags[i].style.left = `calc(${x}*var(--u))`; tags[i].style.top = `calc(${Math.max(16, y)}*var(--u))`;
@@ -172,6 +181,7 @@ function frame(now) {
       score.select('rivals');
       if(match.reveal) reveal();
     }
+    if(picks[match.winner]?.kind==='mike' && !match.reveal && wonAt%5<1.2 && wonAt%5+dt>=1.2) play({type:'inbox'});
     wonAt += dt; view.win(match, dt, wonAt);
   }
   else if (state() === 'paused') view.redraw();

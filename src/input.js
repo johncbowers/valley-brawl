@@ -60,6 +60,7 @@ export function read(source, list) {
     const on = k => map[k].some(c => held.has(c));
     out.x = on('right') - on('left'); out.y = on('up') - on('down');
     for (const b of ['jump', 'attack', 'special', 'shield']) out[b] = on(b);
+    if(held.has(source==='keys1'?'KeyT':'KeyN')) out.taunt=true;
     return out;
   }
   const pad = (list || pads()).find(p => 'pad'+p.index === source);
@@ -75,6 +76,7 @@ export function readPad(pad) {
     : (Math.abs(v || 0) < 0.25 ? 0 : v);
   out.x = b(15) - b(14) || axis(pad.axes[0]);
   out.y = b(12) - b(13) || axis(-pad.axes[1]);
+  if(b(10)) out.taunt=true;
   out.attack = b(0); out.special = b(1); out.jump = b(2) || b(3); out.shield = b(4) || b(5) || b(6) || b(7);
   // Capture the intended side independently of speed, even on slow walks.
   if (pad.joy && (out.special || out.attack)) out.aim = {x:Math.sign(out.x), y:out.y};

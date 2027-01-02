@@ -304,7 +304,7 @@ export function createLobby(view, face, start, unlocked) {
     }
     // Preserve Jimmy's outfit shortcut on the short final row.
     const {cursor,kind}=slots[i];
-    if(kind==='jimmy' && dx>0 && cursor===kinds.length-1 && cursor%COLS===1)
+    if(kind==='jimmy' && dx>0 && cursor===kinds.length-1 && cursor%COLS!==0)
       choose(i,cursor);
     else choose(i,stepFace(cursor,dx,dy,kinds.length));
   }
