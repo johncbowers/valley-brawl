@@ -1,3 +1,4 @@
+import { moveCard } from './move-card.js';
 import { createStation } from './stations.js';
 import { ARENAS } from './arenas.js';
 import { FIGHTERS, KINDS } from './fighters.js';
@@ -64,13 +65,20 @@ export function createLobby(view, face, start, unlocked) {
   }
   function lock(i,ready) {
     if(!multiplePads() || locks.has(i)===ready) return;
-    if(ready) locks.add(i);
+    if(ready) { guides.delete(i); locks.add(i); }
     else locks.delete(i);
     sound(); redraw();
   }
+  const guides=new Set();
+  function toggleMoves(i) {
+    if(guides.has(i)) guides.delete(i);
+    else guides.add(i);
+    sound(); redraw();
+  }
+  const soloCard=moveCard($('profile'),()=>toggleMoves(active));
   let stations;
   const makeStations=()=>slots.map((_,i)=>createStation($('stations'),i,{
-    kinds, face, stance:k=>pictures['stance-'+k+'0'] ||= view.stance(k,0),
+    kinds, face, toggleMoves,
     artwork:p=>pictures[p.kind+p.look] ||= view.artwork(p.kind,p.look),
     pick:choose, random, lock,
   }));
@@ -80,24 +88,6 @@ export function createLobby(view, face, start, unlocked) {
     tile.id=k;
     tile.style.setProperty('--accent',FIGHTERS[k].accent || '#5771bc');
     tile.innerHTML='<img alt="">'; tile.firstChild.src=face({kind:k,look:0});
-    // Two fighters on the last page can each show a full battle stance.
-    const lastCount = kinds.length % PAGE;
-    if (lastCount === 2 && i >= kinds.length-2) {
-      tile.classList.add('duo');
-      tile.firstChild.src = pictures['stance-'+k+'0'] ||= view.stance(k,0);
-    }
-    // A lone fighter on the last page has room for the in-game stance and moves.
-    if (i === kinds.length - 1 && i % PAGE === 0) {
-      tile.classList.add('showcase');
-      const guide = document.createElement('span');
-      guide.className = 'guide';
-      FIGHTERS[k].specials.forEach((name,j)=>{
-        const label = document.createElement('small');
-        label.textContent = ['Special','Side','Up','Down'][j];
-        guide.append(label, document.createTextNode(name));
-      });
-      tile.append(guide);
-    }
     const caption=document.createElement('b'); caption.textContent=FIGHTERS[k].name;
     const flags=document.createElement('span'); flags.className='flags'; flags.setAttribute('aria-hidden','true');
     tile.append(caption,flags); tile.onclick=()=>choose(active,i);
@@ -140,6 +130,7 @@ export function createLobby(view, face, start, unlocked) {
     const key=focus.kind+focus.look, info=FIGHTERS[focus.kind];
     $('menu').style.setProperty('--tag',tagColor(focus));
     $('owner').textContent=p ? label(p) : 'P'+(active+1);
+    soloCard(focus.kind,guides.has(active),focus.by.startsWith('pad')?'Right':'I',focus.by);
     $('fighterName').textContent=info.name;
     $('fighterTitle').textContent=info.title;
     $('plan').textContent=info.tip || info.specials.join(' / ');
@@ -147,13 +138,9 @@ export function createLobby(view, face, start, unlocked) {
     $('pageNav').hidden=pages(kinds.length)===1;
     $('pageNo').textContent=(page+1)+'/'+pages(kinds.length);
     const nextIndex = (page + 1) * PAGE;
-    $('grid').classList.toggle('duoPage', kinds.length-page*PAGE === 2);
     $('nextFaces').textContent = nextIndex === kinds.length - 1 ? FIGHTERS[kinds[nextIndex]].name + ' >' :
       nextIndex < kinds.length ? 'More >' : '>';
     if(key!==lastProfile) {
-      const tile = tiles[slot.cursor].tile;
-      if (tile.classList.contains('showcase') || tile.classList.contains('duo'))
-        tile.firstChild.src=pictures['stance-'+key] ||= view.stance(focus.kind, focus.look);
       const art=$('portrait'); art.classList.remove('enter');
       art.src=pictures[key] ||= view.artwork(focus.kind,focus.look);
       art.classList.toggle('group',focus.kind==='kris');
@@ -189,7 +176,7 @@ export function createLobby(view, face, start, unlocked) {
         const p=on.find(s=>s.slot===i);
         const pad=devices.find(g=>'pad'+g.index===slots[i].by);
         const source=pad?padName(pad):({keys1:'WASD',keys2:'Arrows',cpu:'CPU'})[slots[i].by];
-        draw(p,source,locks.has(i),on.indexOf(p)===1);
+        draw(p,source,locks.has(i),on.indexOf(p)===1,guides.has(i));
       });
     } else drawSolo(on);
     $('location').src=thumbs[arena]; $('locationName').textContent=ARENAS[arena].name;
@@ -344,6 +331,13 @@ export function createLobby(view, face, start, unlocked) {
       }
       return;
     }
+    if(['KeyI','KeyG','Period','Numpad2'].includes(c)) {
+      e.preventDefault();
+      const seat=bySource(c==='KeyG'?'keys1':'keys2');
+      toggleMoves(c==='KeyI' || !multiplePads() || seat<0 ? active : seat);
+      return;
+    }
+    if(c==='Escape' && guides.size) { guides.clear(); redraw(); return; }
     if(/^Digit[1-4]$/.test(c)) edit(Number(c.slice(-1))-1);
     else if(c==='KeyR') showStages();
     else if(c==='KeyT') $('shuffle').click();
@@ -386,7 +380,7 @@ export function createLobby(view, face, start, unlocked) {
     const sideways=slots.some(s=>/^padjoy\d+[LR]$/.test(s.by));
     if(multiplePads()) {
       const left=singleCPU()?'CPU level':'Next page';
-      $('legend').innerHTML='<span><em>Bottom</em> Lock</span><span><em>Right</em> Edit</span>'+
+      $('legend').innerHTML='<span><em>Bottom</em> Lock</span><span><em>Right</em> Moves/Edit</span>'+
         '<span><em>Top</em> Random</span><span><em>Left</em> '+left+'</span>';
       $('arena').lastElementChild.textContent=(sideways?'SL/SR':'L/R')+'  Arena';
     } else {
@@ -619,6 +613,10 @@ export function createLobby(view, face, start, unlocked) {
       }
       if(now.start && !old.start) { startPad=p.index; continue; }
       if(now.arena && !old.arena) { openArena ??= source; continue; }
+      if(now.back && !old.back && (!locks.has(i) || guides.has(i))) {
+        if(!multi) active=i;
+        toggleMoves(i); continue;
+      }
       if(multi && locks.has(i)) {
         if(now.back && !old.back) lock(i,false);
         continue;
@@ -643,7 +641,7 @@ export function createLobby(view, face, start, unlocked) {
     else if(startPad!==null) onCommand('start',startPad);
   }
   function reconnect() {
-    locks.clear();
+    guides.clear(); locks.clear();
     releaseMissing(pads());
     redraw();
   }

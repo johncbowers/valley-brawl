@@ -233,7 +233,7 @@ Object.assign(FIGHTERS, {
   jimmy: {
     name:'Jimmy', title:'King Hall Guardian', style:'power', accent:'#b77938',
     weight:116, run:5.95, air:5.2, jump:11.5, gravity:29, fall:14,
-    tip:'Down + Special reflects shots. Select Jimmy again for purple and gold.',
+    tip:'Reflect shots with Down + Special. Pick again for purple and gold.',
     specials:['Federalist Papers','Executive Order','We the People','Checks and Balances'],
     moves:{
       ...normals('john'),

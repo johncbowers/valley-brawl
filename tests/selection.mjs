@@ -59,6 +59,15 @@ try {
   assert.deepEqual(await seats(),['padjoy0L','padjoy0R','off','off']);
   assert.deepEqual(await picks(),['John','Thomas']);
   await checkLayout(); await shot('duel');
+  await press(13,3);
+  const cards=()=>page.locator('.station:visible .moveCard:visible').evaluateAll(els=>els.map(el=>el.dataset.kind));
+  assert.deepEqual(await cards(),['john','thomas']);
+  await shot('cards'); await checkLayout();
+  await press(13); await tap(undefined,[1,0]);
+  assert.deepEqual(await cards(),['chris']);
+  await tap(undefined,[-1,0]); await press(3);
+  assert.deepEqual(await cards(),[]);
+  assert.deepEqual(await ready(),[false,false]);
   await press(12,0);
   assert.deepEqual(await picks(),['Kris','Kellie']);
   await press(12,0);
@@ -156,6 +165,7 @@ try {
   await page.keyboard.press('ArrowUp');
   assert.deepEqual(await picks(),['John','Chris','Phil','John']);
   await checkLayout(); await shot('four');
+  await press(13,3);await checkLayout();await shot('compact-cards');await press(13,3);
   await page.selectOption('.slot:nth-child(3) .source','off');
   await page.selectOption('.slot:nth-child(4) .source','off');
   await press(15,2);
