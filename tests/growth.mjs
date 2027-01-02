@@ -11,7 +11,9 @@ import {PAGE} from '../src/roster.js';
 mkdirSync('artifacts',{recursive:true});
 const text=f=>readFileSync(f,'utf8');
 const count=(Math.max(3,Math.ceil(KINDS.length/PAGE))+1)*PAGE-5;
-const aliases=Array.from({length:count-KINDS.length},(_,i)=>'guest'+(i+1));
+// The fresh lobby omits locked fighters.
+const initial=KINDS.filter(k=>k!=='jimmy').length;
+const aliases=Array.from({length:count-initial},(_,i)=>'guest'+(i+1));
 const images=Object.fromEntries(files.map(k=>[k,'data:image/png;base64,'+readFileSync('art/'+k+'.png').toString('base64')]));
 for(const k of aliases) {
   for(const dir of ['Left','Right']) images['actions/'+k+'-'+dir]=images['actions/phil-'+dir];

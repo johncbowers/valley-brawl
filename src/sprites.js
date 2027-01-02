@@ -75,7 +75,7 @@ function attacks(kind) {
     nair: punches ? move(1, 2, 4) : move(), fair: move(),
     uair: punches ? move() : move(1, 2, 3), dair: move(),
     nspecial: faculty ? move(prepare) : move(), sspecial: faculty ? move(prepare,2) : kind === 'john' ? move(2, 2, 5) : kind === 'thomas' ? move() : move(1, 2, kind === 'will' ? 0 : 4),
-    uspecial: faculty ? move(prepare,2) : move(1, 2, punches ? 5 : 4), dspecial: faculty ? move(prepare,2) : kind === 'john' ? move(2) : move(),
+    uspecial: kind==='reece' ? move(2,1) : faculty ? move(prepare,2) : move(1, 2, punches ? 5 : 4), dspecial: faculty ? move(prepare,2) : kind === 'john' ? move(2) : move(),
     ...(FIGHTERS[kind].moves.riposte ? { riposte: move() } : {}),
   };
 }
@@ -146,7 +146,7 @@ export function drawPortrait(kind, look, size = 48, zoom = 1.4) {
   }
   const guard = sheets.get(guardKey(kind, 1)), k = EXTRA[kind][look].dye;
   const scale = zoom * (kind === 'john' ? 0.92 : kind === 'kellie' ? 0.78 : 0.86);
-  const portraits={jimmy:65,michael:69,alvin:72,kevin:74};
+  const portraits={reece:69,jimmy:65,michael:69,alvin:72,kevin:74};
   const [centerX,centerY] = kind === 'kellie' ? [65,25] : [portraits[kind]??61,22];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = Math.floor((x - size / 2) / scale + centerX);

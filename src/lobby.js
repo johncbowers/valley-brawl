@@ -3,7 +3,7 @@ import { createStation } from './stations.js';
 import { ARENAS } from './arenas.js';
 import { FIGHTERS, KINDS } from './fighters.js';
 import { LEVELS } from './cpu.js';
-import { PAGE, stepFace, stepPage, pageOf, pages } from './roster.js';
+import { COLS, PAGE, stepFace, stepPage, pageOf, pages } from './roster.js';
 import { pads, readPad, setSideways, JOY_ZONE, joyZone, setJoyZone, joyLink, gamepadIssue } from './input.js';
 import { play, wake } from './sound.js';
 
@@ -302,7 +302,11 @@ export function createLobby(view, face, start, unlocked) {
       const j=stepFace(candidate,dx,dy,arenas.length);
       highlight(j); stages[j].focus(); sound(); return;
     }
-    choose(i,stepFace(slots[i].cursor,dx,dy,kinds.length));
+    // Preserve Jimmy's outfit shortcut on the short final row.
+    const {cursor,kind}=slots[i];
+    if(kind==='jimmy' && dx>0 && cursor===kinds.length-1 && cursor%COLS===1)
+      choose(i,cursor);
+    else choose(i,stepFace(cursor,dx,dy,kinds.length));
   }
   $('arena').onclick=()=>showStages();
   $('back').onclick=()=>closeStages(false); $('confirm').onclick=()=>closeStages(true);

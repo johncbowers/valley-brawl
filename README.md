@@ -79,6 +79,19 @@ Open the second roster page with **E** from John. On a sideways Joy-Con, tap the
 - **Isaac** pulls down his visor before casting. Chase a slow voxel with a dash or use Room Scale to push opponents off both sides. Jump over the bright moving edges to escape.
 - **Kevin** deploys a rolling robot with Side + Special. Fire a laser from its new position with G or wait for it to fire automatically. Ride a prop plane for recovery and use Autoland to come down hard.
 
+### Reece, The Tour Guide
+
+Press Q from John for page three. Reece is available before the King Hall challenge. Jimmy joins him after you win it.
+
+| Left keyboard | Special | Effect |
+|---|---|---|
+| G | Freeform Flick | Pin a note in the air for a quarter second before it shoots forward for 6%. |
+| A or D + G | Electric Blue | Toss a glowing blue martini in an arc. A direct hit or a splash on landing deals 9%. |
+| W + G | Note Stack | Swipe up on the iPad to spring off a stack of notes. Steer toward the ledge. |
+| S + G | That's the Vatican! | After a 0.7-second setup, a bell sends a low wave in both directions. It hits each rival once for 12% and launches them upward. Jump, shield or interrupt the explanation. |
+
+On Court Square the courthouse becomes St. Peter’s Basilica for six seconds. Elsewhere the bell projects a golden dome. The moving platforms and arena hazards keep their timing.
+
 ## Adding fighters
 
 1. Register a lowercase ID and move data in `src/fighters.js`. Phil shows the power animation profile. Use the default profile for the quicker set. Define a name, title, short tip, color, stats, four specials, normals and any counter response. The roster order comes from this registry. Add four short move explanations in `src/move-card.js`. Define unique effects and CPU tactics in `src/view.js`, `src/sim.js` and `src/cpu.js` as needed.
@@ -132,7 +145,7 @@ The build produces two identical files. Use `index.html` for the website and `Va
 
 A human win at King Hall reveals **Face Jimmy**. The winner keeps their fighter and controls for a one-stock duel with a Medium CPU. **Try again** repeats a lost challenge. Leaving before winning means earning another invitation. Winning unlocks Jimmy for this browser and site. Private sessions and the offline file can have separate saves.
 
-- **Q** from John opens the last page. Select Jimmy again or move horizontally on his single-fighter page to switch between bronze and purple with gold highlights.
+- **Q** from John opens the last page. Move right from Reece to Jimmy. Press right again or click Jimmy again to switch between bronze and purple with gold highlights. Move left to return to Reece.
 - **Federalist Papers** sends three pages. **Executive Order** dashes behind a wax seal. **We the People** rises in a swirl of paper. **Checks and Balances** returns free projectiles. Tethered attacks, the returning cap and Kevin’s robot stay with their owners.
 - Charge **Side + Attack** for the Bill of Rights scroll slam. Leave Jimmy idle to see him fix his hair and take the statue pose.
 - Run `node tests/jimmy.mjs` for the browser challenge and unlock checks.

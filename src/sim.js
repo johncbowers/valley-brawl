@@ -35,7 +35,7 @@ function setState(f, state) { f.state = state; f.t = 0; f.move = null; f.moveId 
 function startMove(m, f, id) {
   const move = f.spec.moves[id];
   if (move.shoot && m.shots.filter(s => s.owner === f.slot &&
-    (!(f.spec.faculty || f.kind==='jimmy') || s.type === move.shoot)).length >= move.limit) return false;
+    (!(f.spec.faculty || f.kind==='jimmy' || f.kind==='reece') || s.type === move.shoot)).length >= move.limit) return false;
   setState(f, 'attack');
   f.move = move; f.moveId = id; f.struck.clear();
   if (move.lunge) f.vx = f.face * move.lunge;
@@ -95,6 +95,10 @@ function runMove(m, f, inp) {
     if (v.shoot) shoot(m, f, v.shoot);
     if (v.prop === 'whip' || v.prop === 'dig') emit(m, v.prop, f);
     if (v.prop === 'bill' && f.ground) emit(m,'slam',f,{x:f.x+1.25*f.face});
+    if (v.prop==='tour') {
+      m.tour={frame:m.frame,slot:f.slot,x:f.x,y:f.y};
+      emit(m,'basilica',f);
+    }
     if (v.prop === 'tiles') emit(m,'slam',f);
   }
   if(v.shoot==='paper' && [5,9].includes(f.t-v.startup)) shoot(m,f,'paper');
@@ -112,6 +116,10 @@ function runMove(m, f, inp) {
 function shoot(m, f, type) {
   const base = { owner: f.slot, type, x: f.x + f.face * 0.7, y: f.y + 1.35, t: 0, dir: f.face, struck: new Map() };
   if (f.spec.faculty) return sendTool(m,f,base);
+  if(type==='note') m.shots.push({...base,x:f.x+1.22*f.face,vx:f.face*8,vy:0,
+    r:.22,dmg:6,angle:36,base:4.6,growth:4.4,life:65});
+  if(type==='blue') m.shots.push({...base,x:f.x+1.13*f.face,y:f.y+1.52,vx:f.face*6.9,vy:3,
+    r:.26,dmg:9,angle:61,base:5.5,growth:6.7,life:68});
   if(type==='paper') {
     const i=(f.t-f.move.startup-1)/4;
     m.shots.push({...base,vx:f.face*10,vy:1.2-1.2*i,r:.2,dmg:i===2?5:2,angle:40,
@@ -157,6 +165,9 @@ function stepShots(m) {
     }
     if (s.type === 'smoke') s.r = 0.23 + 0.29 * s.t / s.life;
     if (s.type === 'cardinal') s.vy += 11.2 * DT;
+    // Leave the note pinned briefly, then flick it across the lane.
+    if(s.type==='note') s.vx=s.dir*(s.t<9?8:s.t<24?0:12);
+    if(s.type==='blue') s.vy-=21*DT;
     if (s.type === 'trowel') s.vy -= 17 * DT;
     if (s.type === 'espresso') s.vy -= 24 * DT;
     if (s.type === 'icosahedron') s.vy -= 13 * DT;
@@ -191,6 +202,13 @@ function stepShots(m) {
         continue;
       }
     }
+    if(s.type==='blue' && [{x:0,y:0,half:STAGE.half},...m.platforms].some(p=>
+      wasY>=p.y && s.y<=p.y && Math.abs(s.x-p.x)<=p.half)) {
+      for(const f of m.fighters) if(f!==o && touches(f,s.x,s.y,.81))
+        strike(m,o,f,s,Math.sign(f.x-s.x)||s.dir,1,s);
+      m.events.push({type:'burst',slot:s.owner,x:s.x,y:s.y});
+      s.life=0; continue;
+    }
     if (s.type === 'icosahedron') {
       const floor = [{ x: 0, y: 0, half: STAGE.half }, ...m.platforms].some(p => wasY >= p.y && s.y <= p.y + 0.05 && Math.abs(s.x - p.x) <= p.half);
       if (floor || m.fighters.some(f => f.slot !== s.owner && touches(f, s.x, s.y, s.r))) { shatter(m, o, s); continue; }
@@ -201,7 +219,7 @@ function stepShots(m) {
       s.struck.set(f.slot, s.t);
       strike(m, o, f, s, Math.sign(s.vx) || s.dir, 1, s);
       if (s.lab && s.type!=='bot' && s.type!=='gamepad') { s.life=0; break; }
-      if (s.type === 'paper' || s.type === 'cardinal' || s.type === 'trowel') { s.life = 0; break; }
+      if (s.type==='note' || s.type==='blue' || s.type === 'paper' || s.type === 'cardinal' || s.type === 'trowel') { s.life = 0; break; }
       if (s.type === 'espresso' || s.type === 'packing') {
         m.events.push({ type:'burst', slot:s.owner, x:s.x, y:s.y, coffee:s.type==='espresso' });
         s.life=0; break;
@@ -443,6 +461,7 @@ function stepFighter(m, f, inp) {
 export function step(m, inputs) {
   m.events = [];
   m.frame++;
+  if(m.tour && m.frame-m.tour.frame>=360) m.tour=null;
   if (m.arena==='mordor') {
     m.belt=grainTrain(m.frame);
     if(m.belt.warning && m.belt.tick%30===0) m.events.push({type:'crossing'});

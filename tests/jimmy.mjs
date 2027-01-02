@@ -29,13 +29,17 @@ try {
   await battle(0);await p.waitForSelector('#ratify');await shot('retry');
   await p.click('#again');await battle(1);await shot('unlock');
   await p.click('#change');await press('KeyE');await press('KeyE');
-  await p.waitForSelector('#jimmy');await p.waitForTimeout(400);await shot('roster');
+  await p.waitForSelector('#jimmy');await press('ArrowRight');await p.waitForTimeout(400);await shot('roster');
   assert.ok(await p.evaluate(()=>document.querySelector('#jimmy img').src===document.querySelector('.slot:first-child .whoPick img').src));
   await press('KeyI');await shot('moves');
   assert.match(await p.textContent('#profile .moveCard'),/Checks and Balances/);
   await press('Escape'); await p.waitForSelector('#profile .moveCard',{state:'hidden'});
-  await p.click('#jimmy');await p.waitForTimeout(400);await shot('purple');
-  await p.reload();await state('menu');await press('KeyQ');await p.waitForSelector('#jimmy');
+  const bronze=await p.getAttribute('#portrait','src');
+  await press('ArrowRight'); await p.waitForTimeout(400); await shot('purple');
+  assert.ok(bronze!==await p.getAttribute('#portrait','src'));
+  await p.click('#jimmy');assert.ok(bronze===await p.getAttribute('#portrait','src'));
+  await press('ArrowLeft');assert.equal(await p.textContent('#fighterName'),'Reece');
+  await p.reload();await state('menu');await press('KeyQ');await p.waitForSelector('#jimmy');await press('ArrowRight');
   await p.click('#fight');await state('fight');await press('Escape');await state('paused');
   await p.addStyleTag({content:'#pause{display:none!important}'});
   for(const [id,t] of [['guard',0],['jab',6],['side',19],['nspecial',18],['sspecial',16],['uspecial',10],['dspecial',9]]) {

@@ -1,3 +1,4 @@
+import { contactBoxes } from './fighters.js';
 import { solidFrame, shatter } from './icosahedron.js';
 // Draws everything onto one small canvas of real pixels, which the page then scales by a whole number.
 import { drawFrame, poseFor, loopPose, allPoses, drawPortrait, drawRider, drawDyno, drawCap, drawSloth, selectArt, FRAME } from './sprites.js';
@@ -129,8 +130,8 @@ export function createView(canvas) {
   const coffee = picture(sheets.get('actions/espresso'));
   const puff = (x,y,i) => g.drawImage(coffee,i*64,64,64,64,Math.round(x)-32,Math.round(y)-60,64,64);
   const land = landscape({g, W, H, PX, X, Y, rect, disc, picture});
-  function scenery(key = 'quad',frame=0) {
-    if (key !== 'quad') { land.back(key, cam, ox, oy, actors.some(a=>a.kind==='jimmy'),frame); return; }
+  function scenery(key = 'quad',frame=0,tourAge=-1) {
+    if (key !== 'quad') { land.back(key, cam, ox, oy, actors.some(a=>a.kind==='jimmy'),frame,tourAge); return; }
     const bx = Math.round(W / 2 - 240 - cam.x * FAR + ox), by = Math.round(GROUND - FLOOR + cam.y * FAR + oy);
     g.drawImage(back, bx - ORIGIN.x, by - ORIGIN.y);
     for (const [x, y, k] of quad.lights) { const on = (Math.floor(time / 22) + k) % 2; rect(bx + x, by + y, 2, 2, k ? (on ? '#f8d848' : '#b07820') : on ? '#c070f8' : '#6830a8'); if (on) rect(bx + x, by + y, 1, 1, '#f8f0f8'); }
@@ -144,7 +145,14 @@ export function createView(canvas) {
     }
   }
   function stage(m) {
-    scenery(m.arena,m.frame);
+    const age=m.tour?m.frame-m.tour.frame:-1;
+    scenery(m.arena,m.frame,age);
+    if(age>=0 && age<100 && m.arena!=='court') {
+      const guide=m.tour, dome=land.image('cupola');
+      g.save();g.globalAlpha=.85*Math.min(1,(age+1)/10,(100-age)/32);
+      g.drawImage(dome,X(guide.x)-Math.floor(dome.width/2),Math.max(32,Y(guide.y)-205));
+      g.restore();
+    }
     if (m.arena === 'quad') balconies(m.platforms, fx.some(e => e.type === 'bell'));
     else { land.platforms(m); land.terrain(m); }
   }
@@ -247,6 +255,14 @@ export function createView(canvas) {
       body(img,x,y+Math.round(32*(1-(age/14)**2)));
     }
     else body(img, x + jolt, y + (f.state === 'ledge' ? 32 : 0));
+    if(v?.shoot==='blue' && f.t<=v.startup) {
+      const u=x+f.face*23;
+      for(let j=0;j<3;j++) {
+        const phase=(f.t+5*j)%15;
+        disc(u+(j-1)*6,y-95-phase,1,'#7ffcff');
+        disc(u+(j-1)*6,y-73+phase,1,'#ff386a');
+      }
+    }
     if(v?.shoot==='icosahedron' && f.t<=v.startup) put(solids[f.t%36],x-28*f.face-18,y-122,f.face<0);
     if(f.spec.faculty) lab.front(f,m,x,y);
     if (a.kind === 'kellie' && v?.prop) kit.effect(f, pose, x + jolt, y);
@@ -258,6 +274,14 @@ export function createView(canvas) {
     }
     if (on && v.prop === 'tiles' && f.t>v.startup) math.wave(x,y,f.t-v.startup);
     if (v?.prop === 'platonic') ascend(f,x,y,true);
+    if(v?.prop==='tour' && f.t>v.startup && f.t<=v.startup+v.active) {
+      for(const [dx,dy,r] of contactBoxes(v,f.t)) {
+        const u=X(f.x+dx), b=Y(f.y+dy);
+        disc(u,b,r*PX,'#ffae27',r*PX-5);
+        disc(u,b,r*PX-4,'#fffacf',r*PX-7);
+        star(u,b,11,'#ffe277',6,f.t*.2);
+      }
+    }
     if(v?.reflect && f.t>v.startup && f.t<=v.startup+v.active)
       for(let i=0;i<8;i++) {
         const u=f.t*.16+i*Math.PI/4;
@@ -287,10 +311,41 @@ export function createView(canvas) {
     for(let i=0;i<3;i++) rect(-8,-4+i*3,14-i*2,1,'#a66b3e');
     disc(6,4,3,'#cd2c33');g.restore();
   }
+  const landmarks={
+    court:'Note the four clock faces...',quad:'Those limestone arches...',
+    massanutten:'That alpine chairlift...',western:'That ridge to the west...',
+    oldtown:'Those historic porches...',castle:'See the drawbridge?',
+    luray:'Those stalactites...',dome:'That celestial dome...',
+    market:'Those timber trusses...',king:'That statue with the quill...',
+    mordor:'The flaming chicken eye...'
+  };
+  function tourText(m) {
+    const speaker=m.fighters.find(f=>f.move?.prop==='tour' && f.t<=f.move.startup);
+    const reveal=m.tour && m.frame-m.tour.frame<88;
+    if(!speaker && !reveal) return;
+    const f=speaker || m.fighters[m.tour.slot];
+    const line=speaker ? landmarks[m.arena] || 'Notice the architecture...' : "That's the Vatican!";
+    const w=line.length*8+14;
+    const x=Math.max(3,Math.min(W-w-3,X(f.x)-w/2));
+    const height=reveal && m.arena!=='court'?234:155;
+    const y=Math.max(5,Math.min(H-75,Y(f.y)-height));
+    g.save();g.font='8px Pixel,monospace';g.textBaseline='top';
+    rect(x-2,y-2,w+4,22,'#130f27');rect(x,y,w,18,speaker?'#f9fdff':'#ffcf45');
+    g.fillStyle='#130f27';g.fillText(line,x+7,y+5);g.restore();
+  }
   function drawShots(m) {
     for (const s of m.shots) {
       const x = X(s.x), y = Y(s.y);
-      if(s.type==='paper') parchment(x,y,s.t*s.dir);
+      if(s.type==='note' || s.type==='blue') {
+        const art=land.image(s.type);
+        g.save();g.translate(x,y);g.scale(s.dir,1);
+        if(s.type==='blue') {
+          for(let i=1;i<5;i++) disc(-i*6,i*s.vy*.75,5-i,i%2?'#117aff':'#5ffaff');
+          g.rotate(s.t*.17);
+        } else g.rotate(s.vx ? .24 : .1*Math.sin(s.t*.5));
+        g.drawImage(art,-Math.floor(art.width/2),-Math.floor(art.height/2));g.restore();
+      }
+      else if(s.type==='paper') parchment(x,y,s.t*s.dir);
       else if (s.lab) lab.projectile(s,m.fighters[s.owner],x,y);
       else if (s.type === 'trowel') kit.toss(s, x, y);
       else if (s.type === 'packing') math.flight(x,y,s);
@@ -366,7 +421,7 @@ export function createView(canvas) {
     match(m, dt) {
       const ticks = dt * 60; time += ticks; aim(m, ticks); stage(m);
       const order = m.fighters.map((f, i) => [f, i]).sort((a, b) => (a[0].state === 'attack') - (b[0].state === 'attack')); for (const [f, i] of order) drawActor(actors[i], f, m);
-      land.crossings(m); drawShots(m); if (m.river) land.water(m); effects(ticks); snowfall(m.arena); markers(m); warm(3);
+      land.crossings(m); drawShots(m); if (m.river) land.water(m); effects(ticks); snowfall(m.arena); markers(m); tourText(m); warm(3);
     },
     menu(dt, arena, tile) {
       time += dt * 60;

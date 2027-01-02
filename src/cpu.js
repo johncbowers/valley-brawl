@@ -37,6 +37,12 @@ function signature(me, foe, dir, dist, dy, shots, r) {
       if(me.ground && dist>2.3 && dist<5.4 && !active('bot') && r<0.41) return {x:dir};
       if(facing && dist>2.2 && dist<7.6 && r<0.53) return {};
       break;
+    case 'reece':
+      // Give the long explanation from outside jab range.
+      if(me.ground && dist>1.6 && dist<3.1 && foe.state!=='attack' && r<.24) return {y:-1};
+      if(dist>1.9 && dist<4.6 && !active('blue') && r<.57) return {x:dir};
+      if(facing && dist>3 && dist<7.7 && r<.81) return {};
+      break;
     case 'jimmy':
       if(shots.some(s=>s.owner!==me.slot && Math.abs(s.x-me.x)<3 && (me.x-s.x)*s.vx>0)) return {y:-1};
       if (dist>3.4 && facing && r<.66) return {};

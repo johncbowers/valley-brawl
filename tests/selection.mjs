@@ -71,6 +71,8 @@ try {
   await press(12,0);
   assert.deepEqual(await picks(),['Kris','Kellie']);
   await press(12,0);
+  assert.deepEqual(await picks(),['Reece','Reece']);
+  await press(12,0); await tap(undefined,[1,0]);
   assert.deepEqual(await picks(),['John','Thomas']);
   for(const scale of [1,3,2]) {
     await page.setViewportSize({width:576*scale,height:324*scale});
@@ -79,6 +81,8 @@ try {
 
   // Run the new bottom row in both directions and wrap back around.
   await tap([0,-1],[0,-1]);
+  assert.deepEqual(await picks(),['Reece','Reece']);
+  await tap([0,-1],[0,-1]); await tap(undefined,[1,0]);
   assert.deepEqual(await picks(),['Alvin','Isaac']);
   await shot('isaac');
   await tap([-1,0],[0,-1]);
@@ -98,7 +102,7 @@ try {
   await pair([0,1],[1,0]);
   await pair();
   assert.deepEqual(await picks(),['Kris','Phil']);
-  assert.deepEqual(await page.locator('.station:visible .stationNav span').allTextContents(),['2/2','1/2']);
+  assert.deepEqual(await page.locator('.station:visible .stationNav span').allTextContents(),['2/3','1/3']);
   await press(14);
   await tap([1,0],[-1,0],[15]);
   assert.deepEqual(await picks(),['Kris','Maddy']);
@@ -111,7 +115,7 @@ try {
   await press(3);
 
   // Duplicates use different outfits without changing a locked P2.
-  await page.click('.station[data-slot="0"] .next');
+  await page.click('.station[data-slot="0"] .prev');
   await page.click('.station[data-slot="0"] [aria-label=Chris]');
   await page.click('.station[data-slot="1"] [aria-label=Thomas]');
   const art=()=>page.getAttribute('.station[data-slot="1"] .poster img','src');
@@ -185,7 +189,7 @@ try {
   for(const [n,name] of ['John','Thomas'].entries()) {
     const station=page.locator('.station[data-slot="'+n+'"]');
     const tile=station.getByRole('button',{name,exact:true});
-    if(!await tile.isVisible()) await station.locator('.next').click();
+    for(let j=0;j<2 && !await tile.isVisible();j++) await station.locator('.next').click();
     await tile.click();
   }
   await frame([half('L',[1,0]),half('R',[-1,0])]);

@@ -230,10 +230,26 @@ Object.assign(FIGHTERS, {
       dspecial:hit(10,35,19,14,57,7.3,9.1,[[0,0.12,0.56],[0.85,0.23,0.4],[-0.85,0.23,0.4]],{drop:true,spread:true,prop:'land'}),
     },
   },
+  reece: {
+    name:'Reece', title:'The Tour Guide', style:'power', accent:'#2077aa',
+    weight:98, run:7, air:6.1, jump:12, gravity:30, fall:14,
+    tip:'Down + Special gives the tour. Try it in Court Square.',
+    specials:['Freeform Flick','Electric Blue','Note Stack',"That's the Vatican!"],
+    moves:{
+      ...normals('john'),
+      jab:hit(4,3,10,4,60,4,2.5,[[.95,1.4,.37]]),
+      side:hit(12,5,18,13,38,7,8,[[1.08,1.24,.49]],{charge:true,lunge:3}),
+      down:hit(8,5,17,10,32,6,7,[[.92,.33,.42]],{charge:true}),
+      nspecial:hit(12,3,16,0,0,0,0,[],{shoot:'note',limit:2}),
+      sspecial:hit(15,3,20,0,0,0,0,[],{shoot:'blue',limit:1}),
+      uspecial:hit(7,18,7,8,81,6,6,[[.26,1.84,.51]],{rise:15.5,helpless:true}),
+      dspecial:hit(42,14,25,12,77,7.3,8.8,[[-2.35,.38,.45],[2.35,.38,.45]],{spread:true,prop:'tour'}),
+    },
+  },
   jimmy: {
     name:'Jimmy', title:'King Hall Guardian', style:'power', accent:'#b77938',
     weight:116, run:5.95, air:5.2, jump:11.5, gravity:29, fall:14,
-    tip:'Reflect shots with Down + Special. Pick again for purple and gold.',
+    tip:'Down + Special reflects shots. Right toggles purple and gold.',
     specials:['Federalist Papers','Executive Order','We the People','Checks and Balances'],
     moves:{
       ...normals('john'),
@@ -252,9 +268,9 @@ export const KINDS = Object.keys(FIGHTERS);
 // Follow the outgoing pounce and Roundup's return through the hit window.
 // Animation and collision sample this same path, even during hitstop.
 export function contactBoxes(move, tick) {
-  if (!move.converge && !move.pounce && move.prop!=='room') return move.boxes;
+  if (!move.converge && !move.pounce && move.prop!=='room' && move.prop!=='tour') return move.boxes;
   const progress = Math.max(0, Math.min(1, (tick - move.startup - 1) / (move.active - 1)));
-  if (move.prop==='room') return move.boxes.map(([x,y,r])=>[x*(0.12+0.88*progress),y,r]);
+  if (move.prop==='room' || move.prop==='tour') return move.boxes.map(([x,y,r])=>[x*(0.12+0.88*progress),y,r]);
   if (move.pounce) {
     const [[x, y, r]] = move.boxes;
     return [[0.8 + (x - 0.8) * progress, y + 0.1 * Math.sin(Math.PI * progress), r]];

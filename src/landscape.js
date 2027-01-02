@@ -155,12 +155,18 @@ export function landscape({ g, W, H, PX, X, Y, rect:r, disc, picture }) {
     disc(u,v-Math.round(h*.65),Math.max(1,Math.round(w*.055)),light);
     g.restore();
   }
-  function back(key, cam, ox, oy, empty, frame=0) {
+  function back(key, cam, ox, oy, empty, frame=0, tourAge=-1) {
     // Clamp to available bleed even during a powerful launch.
     const x = Math.max(-64, Math.min(0, Math.round(-32 - cam.x * 0.21 + ox)));
     const art = image(key);
     const y = Math.max(H-art.height, Math.min(0, Math.round((key === 'court' || key === 'king' ? -1 : -17) + cam.y * 0.18 + oy)));
     g.drawImage(art,x,y);
+    if(key==='court' && tourAge>=0) {
+      g.save();
+      g.globalAlpha=Math.min(1,(tourAge+1)/15,(360-tourAge)/30);
+      g.drawImage(image('vatican'),x,y);
+      g.restore();
+    }
     if(key==='mordor') railYard(x,y,frame);
     if(key==='king' && empty) g.drawImage(image('plinth'),x+350,y+128);
     r(0,0,W,H, key === 'castle' ? '#b6d5fc42' : key === 'massanutten' ? '#c9b9f028' : '#241a4830');
